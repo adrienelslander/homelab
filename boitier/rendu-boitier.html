@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boîtier Pavilion 14</title>
+<meta name="claude:search" content="Rendu 3D interactif d'un boîtier imprimé en 3D pour un ordinateur portable transformé en serveur. On fait tourner la maquette, on l'ouvre, on l'éclate en pièces, on clique sur chaque pièce et on suit le flux d'air frais et chaud. Présentation guidée plein écran, vue en coupe, cotes et avancement du projet.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Mise en page : une scène 3D pleine largeur (le « studio »), une barre de commandes, puis la fiche du boîtier en grille. */
+:root {
+  --bg: #eff0f2;
+  --surface: #ffffff;
+  --fg: #1d2124;
+  --muted: #5c636c;
+  --line: #d5d8dd;
+  --accent: #3b4cc0;
+  --accent-fg: #ffffff;
+  --stage: #e1e3e7;
+  --stage-hi: #f6f7f8;
+  --stage-lo: #c5c9d0;
+  --desk: #c9b8a0;
+  --cold: #2f86d0;
+  --hot: #e0603a;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141518; --surface: #1c1e22; --fg: #e9eaee; --muted: #9da2ab; --line: #2f323a;
+    --accent: #9aa6ff; --accent-fg: #14161c; --stage: #1a1c20; --stage-hi: #2b2e35; --stage-lo: #0e0f12; --desk: #6b5843;
+    --cold: #5aa9ec; --hot: #f08a66; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141518; --surface: #1c1e22; --fg: #e9eaee; --muted: #9da2ab; --line: #2f323a;
+  --accent: #9aa6ff; --accent-fg: #14161c; --stage: #1a1c20; --stage-hi: #2b2e35; --stage-lo: #0e0f12; --desk: #6b5843;
+  --cold: #5aa9ec; --hot: #f08a66; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 20px 40px; display: grid; gap: 18px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(1.6rem, 3.4vw, 2.3rem); letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+.dims { font-family: var(--font-mono); font-size: 0.95rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dims b { color: var(--fg); font-weight: 500; }
+.stage { position: relative; border-radius: 14px; overflow: hidden; background: var(--stage); background: radial-gradient(130% 95% at 50% 28%, var(--stage-hi) 0%, var(--stage) 55%, var(--stage-lo) 100%); border: 1px solid var(--line); }
+#scene { display: block; width: 100%; height: min(68vh, 640px); min-height: 360px; touch-action: none; }
+.hint { position: absolute; left: 12px; bottom: 10px; font-size: 0.78rem; color: var(--muted); pointer-events: none; }
+.loading[hidden] { display: none; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-family: var(--font-mono); font-size: 0.9rem; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
+.group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.group > span { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--surface); }
+.seg button, .toggle { font: 500 0.88rem var(--font-body); color: var(--fg); background: transparent; border: 0; border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.toggle { border: 1px solid var(--line); background: var(--surface); display: inline-flex; align-items: center; gap: 7px; }
+.toggle[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.toggle i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.swatch { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.swatch[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent); }
+.sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; min-width: 0; }
+.card h2 { font-family: var(--font-display); font-size: 1.05rem; font-weight: 600; margin: 0 0 8px; }
+.card ul { margin: 0; padding-left: 1.1em; display: grid; gap: 4px; }
+.card p { margin: 0; }
+.legend { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.note { font-size: 0.82rem; color: var(--muted); }
+.mono { font-family: var(--font-mono); font-size: 0.86em; font-variant-numeric: tabular-nums; }
+.labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lbl { position: absolute; left: 0; top: 0; font: 500 0.76rem var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.12); transition: opacity 0.3s; will-change: transform; }
+.lbl::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 16px; background: var(--muted); opacity: 0.7; }
+.lbl::before { content: ""; position: absolute; left: calc(50% - 3px); top: calc(100% + 14px); width: 6px; height: 6px; border-radius: 50%; background: var(--fg); box-shadow: 0 0 0 2px var(--surface); }
+.lbl.hot { border-color: var(--hot); }
+.lbl.cold { border-color: var(--cold); }
+.airkey { position: absolute; left: 12px; top: 12px; display: flex; gap: 14px; padding: 6px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: 0.78rem; transition: opacity 0.3s; }
+.airkey span { display: inline-flex; align-items: center; gap: 6px; }
+.airkey i { width: 18px; height: 3px; border-radius: 2px; display: inline-block; }
+.airkey.thermo { flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 12px 6px; min-width: 210px; }
+.airkey.thermo .t { font-weight: 600; font-size: 0.74rem; }
+.airkey.thermo b { display: block; height: 8px; border-radius: 4px; }
+.airkey.thermo .ticks { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted, inherit); font-variant-numeric: tabular-nums; }
+.airkey.thermo .ticks i { width: auto; height: auto; background: none; font-style: normal; }
+.lbl.dim { font-family: var(--font-mono); font-size: 0.74rem; transform-origin: center; }
+.lbl.dim::before, .lbl.dim::after { display: none; }
+.head-actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.primary { font: 600 0.9rem var(--font-body); color: var(--accent-fg); background: var(--accent); border: 0; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+.secondary { font: 600 0.9rem var(--font-body); color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 7px 15px; cursor: pointer; }
+.stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.6s ease; background: radial-gradient(120% 100% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.2) 100%); }
+/* plein écran : la scène couvre la fenêtre ; le texte de la présentation dans un panneau latéral (bas sur mobile) */
+body.full { overflow: hidden; }
+.stage.full { position: fixed; inset: 0; z-index: 50; border-radius: 0; border: 0; }
+.stage.full::after { opacity: 1; }
+.stage.full #scene { height: 100vh; height: 100dvh; min-height: 0; }
+.stage.full .hint { opacity: 0; }
+.stage.full .airkey { left: auto; right: 16px; top: 16px; }
+.stage.photo .labels, .stage.photo .airkey { opacity: 0 !important; }
+.fullbar { position: absolute; left: 50%; bottom: max(16px, env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 2; display: none; align-items: center; gap: 8px; padding: 6px; border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 78%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border: 1px solid var(--line); box-shadow: 0 8px 26px rgba(0,0,0,0.14); transition: opacity 0.4s ease; }
+.stage.photo .fullbar { display: flex; }
+.stage.photo .fullbar:not(:hover):not(:focus-within) { opacity: 0.45; }
+.fullbar .seg { border: 0; padding: 0; background: transparent; }
+.fb { font: 500 0.88rem var(--font-body); color: var(--fg); background: transparent; border: 0; border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.fb:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+.tour .count { font: 500 0.75rem var(--font-mono); letter-spacing: 0.06em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.stage.full .tour { left: max(24px, 2.6vw, env(safe-area-inset-left, 0px)); top: 50%; bottom: auto; transform: translateY(-50%); width: clamp(380px, 26vw, 640px); max-height: calc(100% - 48px); overflow-x: hidden; overflow-y: auto;
+  padding: clamp(22px, 1.9vw, 44px) clamp(22px, 1.9vw, 44px) clamp(18px, 1.5vw, 34px); gap: clamp(10px, 0.8vw, 18px); border-radius: 18px; background: color-mix(in srgb, var(--surface) 84%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 18px 50px rgba(0,0,0,0.18); }
+.stage.full .tour h3 { font-size: clamp(1.25rem, 1.75vw, 2.6rem); line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+.stage.full .tour p { font-size: clamp(0.92rem, 0.92vw, 1.4rem); line-height: 1.6; color: var(--fg); opacity: 0.82; }
+.stage.full .tour .bar { margin-top: 4px; transition: opacity 0.5s ease; }
+.stage.full .tour .count { font-size: clamp(0.72rem, 0.62vw, 1rem); }
+.stage.full .tour .nav button { font-size: clamp(0.85rem, 0.7vw, 1.1rem); padding: 0.4em 0.8em; }
+.tour .prog { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; margin-top: 6px; }
+.tour .prog i { display: block; height: 100%; width: 0; background: var(--accent); }
+.stage.idle { cursor: none; }
+.stage.idle .tour .bar { opacity: 0; }
+.stage.idle .fullbar { opacity: 0 !important; }
+@media (min-width: 1900px) {
+  .stage.full .lbl { font-size: 1rem; padding: 5px 14px; }
+  .stage.full .airkey { zoom: 1.35; }
+  .stage.full .fullbar { zoom: 1.25; }
+}
+.stage.full .tour .steps { display: none; }
+.stage.full .tour .nav { flex: 1; min-width: 0; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.stage.full .tour .nav button { white-space: nowrap; }
+.stage.full .tour .nav #tour-close { margin-right: auto; border-color: transparent; background: transparent; padding-left: 0; color: var(--muted); }
+@media (max-width: 759px), (max-aspect-ratio: 21/20) {
+  .stage.full .tour { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: auto; max-height: 44%; border-radius: 18px 18px 0 0; padding: 16px max(16px, env(safe-area-inset-left, 0px)) max(14px, env(safe-area-inset-bottom, 0px)); gap: 6px; }
+  .stage.full .tour h3 { font-size: 1.1rem; }
+  .stage.full .tour p { font-size: 0.9rem; line-height: 1.5; }
+}
+.cutbox { display: inline-flex; align-items: center; gap: 8px; }
+.cutbox input { width: 140px; accent-color: var(--accent); }
+.cutbox[hidden] { display: none; }
+.tour { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.18); display: grid; gap: 6px; }
+.tour[hidden] { display: none; }
+.tour h3 { margin: 0; font-family: var(--font-display); font-size: 1.02rem; font-weight: 600; }
+.tour p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+.tour .bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; }
+.tour .steps { display: flex; gap: 5px; }
+.tour .steps i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.tour .steps i.on { background: var(--accent); }
+.tour .nav { display: flex; gap: 6px; }
+.tour .nav button { font: 500 0.85rem var(--font-body); border: 1px solid var(--line); background: var(--surface); color: var(--fg); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.tour .nav button.next { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.stage.touring .hint { opacity: 0 !important; }
+.figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.figures div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.figures b { display: block; font-family: var(--font-mono); font-size: 1rem; font-variant-numeric: tabular-nums; }
+.figures span { font-size: 0.74rem; color: var(--muted); }
+@media (max-width: 520px) { .seg button { padding: 6px 10px; } #scene { height: 58vh; } .lbl { font-size: 0.7rem; padding: 2px 8px; } .tour { bottom: 8px; padding: 10px 12px; } .tour p { font-size: 0.8rem; } }
+/* v0.12 : introduction, chiffres clés, pièces cliquables, étapes du flux d'air, avancement */
+.lede { margin: 6px 0 0; max-width: 62ch; color: var(--muted); font-size: 1.02rem; text-wrap: pretty; }
+.keyfig { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.keyfig div { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; min-width: 0; }
+.keyfig b { display: block; font: 600 1.25rem var(--font-display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.keyfig span { font-size: 0.82rem; color: var(--muted); }
+.keyfig .hotv b { color: var(--hot); }
+.lbl .n { display: none; margin-right: 6px; width: 18px; height: 18px; border-radius: 50%; font: 700 0.7rem/18px var(--font-body); text-align: center; color: #fff; background: var(--cold); vertical-align: 1px; }
+.lbl.hot .n { background: var(--hot); }
+.labels.airon .lbl .n { display: inline-block; }
+.lbl.pick { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent), 0 2px 8px rgba(0,0,0,0.12); font-weight: 600; }
+.info { position: absolute; right: 12px; top: 12px; width: min(300px, calc(100% - 24px)); background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.16); display: grid; gap: 6px; z-index: 3; }
+.info[hidden] { display: none; }
+.info h3 { margin: 0; padding-right: 28px; font: 600 1.05rem var(--font-display); }
+.info p { margin: 0; font-size: 0.86rem; }
+.info .meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.info .x { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
+.info .x:hover { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+.stage.full .info { top: auto; bottom: 90px; }
+.stage.photo .info, .stage.touring .info { display: none; }
+.tag { display: inline-flex; align-items: center; gap: 5px; font: 600 0.72rem var(--font-body); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.tag.petg { background: color-mix(in srgb, var(--fg) 5%, var(--surface)); }
+.tag.tpu { background: color-mix(in srgb, #8a9099 22%, var(--surface)); }
+.tag.done { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+.tag.todo { color: var(--muted); }
+.tag.wait { color: var(--hot); border-color: color-mix(in srgb, var(--hot) 45%, transparent); }
+.board { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 860px) { .board { grid-template-columns: minmax(0, 1fr); } }
+.card .sub { margin: -2px 0 10px; font-size: 0.86rem; color: var(--muted); }
+.parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 18px; }
+.parts h3 { grid-column: 1 / -1; margin: 10px 0 2px; font: 600 0.82rem var(--font-body); color: var(--muted); }
+.parts h3:first-child { margin-top: 0; }
+.part { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 10px; text-align: left; font: 500 0.9rem var(--font-body); color: var(--fg); background: transparent; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+.part:hover { background: color-mix(in srgb, var(--fg) 5%, transparent); }
+.part[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.part .chip { width: 14px; height: 14px; border-radius: 4px; border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent); }
+.part .q { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: 400; }
+.steps-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.steps-list li { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; padding-bottom: 12px; }
+.steps-list li::before { content: ""; position: absolute; left: 10px; top: 20px; bottom: 0; width: 2px; background: var(--line); }
+.steps-list li:last-child { padding-bottom: 0; }
+.steps-list li:last-child::before { display: none; }
+.steps-list .dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); display: grid; place-items: center; font: 700 0.7rem var(--font-body); color: var(--accent-fg); z-index: 1; }
+.steps-list .ok .dot { background: var(--accent); border-color: var(--accent); }
+.steps-list .now .dot { border-color: var(--hot); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hot) 18%, transparent); }
+.steps-list b { display: block; font-weight: 600; font-size: 0.92rem; }
+.steps-list span { font-size: 0.84rem; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Boîtier Pavilion 14</h1>
+      <p class="lede">Un vieux portable HP devenu serveur, allumé jour et nuit, et la boîte imprimée en 3D qui le protège de la poussière et le garde au frais, sans ventilateur en plus.</p>
+    </div>
+    <div class="head-actions">
+      <div class="dims"><b>433 × 317 × 57</b> mm · v0.12</div>
+      <button class="secondary" id="photo-start">Mode photo</button>
+      <button class="primary" id="tour-start">Présenter</button>
+    </div>
+  </header>
+
+  <div class="keyfig">
+    <div class="hotv"><b>97 °C</b><span>à pleine charge, posé à nu</span></div>
+    <div><b>1 câble</b><span>sort de la boîte : le secteur</span></div>
+    <div><b>33 pièces</b><span>imprimées, aucune avec support</span></div>
+    <div><b>≈ 35 h</b><span>d'impression à l'Obilab</span></div>
+    <div><b>≈ 25 €</b><span>de prises, pâte et colle</span></div>
+  </div>
+
+  <div class="stage">
+    <div class="loading" id="loading">Chargement de la scène 3D…</div>
+    <canvas id="scene" aria-label="Rendu 3D du boîtier serveur"></canvas>
+    <div class="fullbar" id="fullbar">
+      <div class="seg" id="fmode">
+        <button data-mode="closed" aria-pressed="true">Fermé</button>
+        <button data-mode="open" aria-pressed="false">Ouvert</button>
+        <button data-mode="exploded" aria-pressed="false">Éclaté</button>
+      </div>
+      <button class="fb" id="f-tour">Présenter</button>
+      <button class="fb" id="photo-exit">Quitter</button>
+    </div>
+    <div class="labels" id="labels"></div>
+    <div class="airkey thermo" id="airkey" style="opacity:0"><span class="t">Température de l'air, estimée</span><b id="thermo-bar"></b><span class="ticks"><i>20</i><i>30</i><i>40</i><i>50 °C</i></span></div>
+    <div class="hint">Glisser pour tourner · pincer ou molette pour zoomer · toucher une pièce pour la nommer</div>
+    <div class="info" id="info" hidden role="status" aria-live="polite">
+      <button class="x" id="info-x" aria-label="Fermer la fiche">×</button>
+      <h3 id="info-t"></h3>
+      <div class="meta" id="info-m"></div>
+      <p id="info-p"></p>
+    </div>
+    <div class="tour" id="tour" hidden role="dialog" aria-label="Présentation">
+      <div class="count" id="tour-count"></div>
+      <h3 id="tour-title"></h3>
+      <p id="tour-text"></p>
+      <div class="prog" aria-hidden="true"><i id="tour-prog"></i></div>
+      <div class="bar">
+        <div class="steps" id="tour-steps"></div>
+        <div class="nav">
+          <button id="tour-close">Quitter</button>
+          <button id="tour-prev">Précédent</button>
+          <button id="tour-play" aria-pressed="true">Pause</button>
+          <button id="tour-next" class="next">Suivant</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls" role="toolbar" aria-label="Réglages du rendu">
+    <div class="group"><span>Vue</span>
+      <div class="seg" id="mode">
+        <button id="m-closed" data-mode="closed" aria-pressed="true">Fermé</button>
+        <button id="m-open" data-mode="open" aria-pressed="false">Ouvert</button>
+        <button id="m-exploded" data-mode="exploded" aria-pressed="false">Éclaté</button>
+      </div>
+    </div>
+    <div class="group"><span>Angle</span>
+      <div class="seg" id="cams">
+        <button id="c-front" data-cam="front" aria-pressed="true">Avant</button>
+        <button id="c-back" data-cam="back" aria-pressed="false">Arrière</button>
+        <button id="c-left" data-cam="left" aria-pressed="false">Gauche</button>
+        <button id="c-right" data-cam="right" aria-pressed="false">Droite</button>
+        <button id="c-top" data-cam="top" aria-pressed="false">Dessus</button>
+      </div>
+    </div>
+    <div class="group"><span>Couleur</span>
+      <button class="swatch" id="s-black" data-color="#242528" aria-label="Noir" aria-pressed="true" style="background:#242528"></button>
+      <button class="swatch" id="s-grey" data-color="#8b9095" aria-label="Gris" aria-pressed="false" style="background:#8b9095"></button>
+      <button class="swatch" id="s-white" data-color="#e6e6e1" aria-label="Blanc" aria-pressed="false" style="background:#e6e6e1"></button>
+    </div>
+    <div class="group"><span>Afficher</span>
+      <button class="toggle" id="t-air" aria-pressed="false"><i style="background:var(--cold)"></i><i style="background:var(--hot)"></i>Flux d'air</button>
+      <button class="toggle" id="t-cables" aria-pressed="true">Câbles</button>
+      <button class="toggle" id="t-labels" aria-pressed="true">Légendes</button>
+      <button class="toggle" id="t-dims" aria-pressed="false">Cotes</button>
+      <button class="toggle" id="t-xray" aria-pressed="false">Transparence</button>
+      <button class="toggle" id="t-cut" aria-pressed="false">Coupe</button>
+      <label class="cutbox" id="cutbox" hidden><span class="note">Position</span><input type="range" id="cut-x" min="8" max="425" step="1" value="120" aria-label="Position de la coupe"></label>
+    </div>
+  </div>
+
+  <section class="board">
+    <div class="card">
+      <h2>Les pièces</h2>
+      <p class="sub">Toucher une pièce pour la voir dans la maquette.</p>
+      <div class="parts" id="parts"></div>
+    </div>
+    <div class="card">
+      <h2>Où on en est</h2>
+      <p class="sub">Au 10 décembre 2026.</p>
+      <ol class="steps-list" id="status"></ol>
+    </div>
+  </section>
+
+  <section class="sheet">
+    <div class="card">
+      <h2>Circuit d'air</h2>
+      <ul>
+        <li><span class="legend"><i style="width:10px;height:10px;border-radius:50%;background:var(--cold);display:inline-block"></i>Air frais</span> : pris sous la boîte, à travers un filtre PETG clipsé sous le fond et une grille, droit dans la grille d'aspiration du portable.</li>
+        <li><span class="legend"><i style="width:10px;height:10px;border-radius:50%;background:var(--hot);display:inline-block"></i>Air chaud</span> : soufflé vers l'arrière, repris par un conduit étanche jusqu'à la chambre du coin arrière gauche, rejeté par des lamelles inclinées vers le haut.</li>
+        <li>Les deux circuits ne se croisent pas : cloisons emboîtées dans le couvercle et arête sous le bord arrière du portable.</li>
+      </ul>
+      <div class="figures">
+        <div><b>8 363</b><span>mm² de grille au fond</span></div>
+        <div><b>663</b><span>mm² de conduit</span></div>
+        <div><b>1 274</b><span>mm² de lamelles</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Arrière</h2>
+      <ul>
+        <li>2 rallonges USB-A vissées contre un mur aminci à 1,2 mm, et 1 prise réseau (keystone RJ45), à 44 mm d'entraxe.</li>
+        <li>Câble secteur serré dans un bouchon en TPU : c'est le seul câble qui sort.</li>
+        <li>Chargeur rangé dedans, derrière le conduit ; le 19 V traverse sa cloison dans l'axe.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Ouvrir la boîte</h2>
+      <ul>
+        <li>Retourner la boîte, dévisser les 8 vis M3 × 35 sous le fond, soulever le couvercle.</li>
+        <li>Le filtre se déclipse par-dessous : à nettoyer tous les 1 à 3 mois.</li>
+        <li>Rallumage à distance par le réseau (Wake-on-LAN) : le bouton n'est plus accessible.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Rendu indicatif</h2>
+      <p class="note">Cotes du portable, patins, grille d'aspiration, sortie d'air et chargeur relevés le 9 décembre. Températures de l'air : estimation (serveur au repos, pièce à 21 °C), pas une simulation numérique. Le modèle OpenSCAD v0.12 fait foi.</p>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script>
+(function () {
+  if (!window.THREE) { document.getElementById('loading').textContent = "La bibliothèque 3D n'a pas pu se charger."; return; }
+  const T = THREE;
+  // ---------------- cotes (boitier-pavilion14.scad v0.12, valeurs par défaut)
+  const OUT = [433, 317, 42.4], WALL = 3, FLOOR = 2.4, TOP = 3, FOOT = 12, CR = 6;
+  const PC_O = [51.5, 12, 13.4], PC = [330, 228, 20];   // relevé du 9 décembre (patins compris)
+  const BAND_Z = 7.4, BAND_H = 26;
+  const GR = { x0: 97.5, x1: 335.5, y0: 122, y1: 186 }, FL = { x: 84.5, y: 110, w: 264, d: 88 };   // grille du fond, filtre PETG clipsé dessous
+  const CAM_X1 = 50, CH_Y0 = 243.5, Y_L = 241.5, DUCT_D = 17, DUCT_Y1 = 258.5, DX1 = 321.5, SX = 212.5, GUIDE_R = 25;
+  // chargeur : bloc de 105 mm, parties rigides des câbles de 50 mm (secteur, à gauche) et 30 mm (portable)
+  const BAY = { x0: 52, x1: 273, y0: 258.5 }, CHG = { x: 80, y: 261.5, l: 185, w: 45, h: 30, rm: 50, rp: 30 };
+  const MAINS_X = 61, PORT_Z = 22.4, CY = CHG.y + 22.5;   // CY : axe des câbles du chargeur
+  const PORTS = [[296, 'usb'], [340, 'usb'], [384, 'rj45']];   // entraxe 44 : chaque rallonge a ses 2 vis
+  const LV_Y = [247.5, 303.5], LV_X = [13.5, 46];   // lamelles de sortie : flanc gauche, mur arrière
+  // grille d'aspiration sous le portable (relevé) : 60 → 270 mm depuis la gauche, 132 → 156 mm depuis l'avant
+  const INTAKE = [PC_O[0] + 60, PC_O[1] + 132, PC_O[0] + 270, PC_O[1] + 156];
+  const R = PC_O[0] + PC[0], Y_D = (Y_L + DUCT_Y1) / 2, IX = (INTAKE[0] + INTAKE[2]) / 2, IY = (INTAKE[1] + INTAKE[3]) / 2;
+  const EXH = [PC_O[0] + 62, PC_O[0] + 268];   // sortie d'air chaud : toute la largeur entre les charnières
+  // patins du portable : pilules de 35 × 10, dans l'axe coin → centre ; [x, y, angle] (OpenSCAD)
+  const PATINS = [[92.64, 40.42, 34.64], [92.64, 211.58, -34.64], [340.36, 40.42, 145.36], [340.36, 211.58, -145.36]];
+  const cx = OUT[0] / 2, cy = OUT[1] / 2;
+  const P = (x, y, z) => new T.Vector3(x - cx, z, cy - y);
+
+  // ---------------- rendu
+  const canvas = document.getElementById('scene');
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);   // fond transparent : le dégradé de la scène est en CSS
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.outputEncoding = T.sRGBEncoding;
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  const scene = new T.Scene();
+  if (T.RoomEnvironment) {
+    const pm = new T.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(new T.RoomEnvironment(), 0.04).texture; pm.dispose();
+  }
+  const ENV = !!scene.environment;
+  const ANISO = renderer.capabilities.getMaxAnisotropy();
+  const lin = h => new T.Color(h).convertSRGBToLinear();   // couleurs CSS → espace linéaire du rendu
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const camera = new T.PerspectiveCamera(32, 1, 5, 6000);
+  const controls = new T.OrbitControls(camera, canvas);
+  controls.enableDamping = true; controls.dampingFactor = 0.08;
+  controls.maxPolarAngle = Math.PI * 0.49; controls.minDistance = 120; controls.maxDistance = 2200;
+  controls.target.set(0, 20, 0);
+  controls.autoRotate = !reduce;
+  controls.autoRotateSpeed = 0.45;
+  controls.addEventListener('start', () => { controls.autoRotate = false; });
+
+  // éclairage de studio : lumière principale douce qui porte les ombres, contre-jour froid, débouchage
+  scene.add(new T.HemisphereLight(0xffffff, 0x6b5f50, ENV ? 0.14 : 0.5));
+  const sun = new T.DirectionalLight(0xfff2e2, ENV ? 1.65 : 1.0);
+  sun.position.set(420, 760, 380); sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  Object.assign(sun.shadow.camera, { left: -560, right: 560, top: 560, bottom: -560, near: 200, far: 1900 });
+  sun.shadow.bias = -0.0002; sun.shadow.normalBias = 0.45;
+  scene.add(sun);
+  const rim = new T.DirectionalLight(0xcfdcff, ENV ? 0.6 : 0.4); rim.position.set(-560, 280, -520);
+  rim.castShadow = true; rim.shadow.mapSize.set(2048, 2048);   // ombré lui aussi : il n'éclaire pas l'intérieur du boîtier fermé
+  Object.assign(rim.shadow.camera, { left: -520, right: 520, top: 520, bottom: -520, near: 200, far: 1900 });
+  rim.shadow.bias = -0.0003; rim.shadow.normalBias = 0.6; scene.add(rim);
+  const fill = new T.DirectionalLight(0xffffff, ENV ? 0.18 : 0.3); fill.position.set(-420, 180, 560); scene.add(fill);
+
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+  // ---------------- bruit procédural (périodique : les textures se raccordent sans couture)
+  function makeNoise(seed) {
+    const p = new Float32Array(256 * 256); let s = seed >>> 0;
+    for (let i = 0; i < p.length; i++) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; p[i] = s / 4294967296; }
+    return (x, y, px, py) => {
+      const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
+      const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+      const a = ((xi % px) + px) % px, b = (a + 1) % px, c = ((yi % py) + py) % py, d = (c + 1) % py;
+      const v00 = p[c * 256 + a], v10 = p[c * 256 + b], v01 = p[d * 256 + a], v11 = p[d * 256 + b];
+      return v00 + (v10 - v00) * ux + (v01 - v00) * uy + (v00 - v10 - v01 + v11) * ux * uy;
+    };
+  }
+
+  // ---------------- plateau de bureau : chêne en lames de 160 mm, veinage, joints décalés, vernis satiné
+  function woodTextures() {
+    const S = 1024, PL = 4, ph = S / PL, n = makeNoise(11);
+    const mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
+    const cc = mk(), rc = mk(), cg = cc.getContext('2d'), rg = rc.getContext('2d');
+    const ci = cg.createImageData(S, S), ri = rg.createImageData(S, S);
+    const planks = Array.from({ length: PL }, (_, k) => ({
+      tone: 0.84 + 0.16 * n(k * 3.7 + 0.5, 1.3, 256, 256), off: k * 37, j: Math.floor(n(k * 5.1 + 0.5, 9.5, 256, 256) * S), w: 0.8 + 0.5 * n(k * 2.3, 4.4, 256, 256)
+    }));
+    for (let y = 0; y < S; y++) {
+      const k = Math.floor(y / ph), P = planks[k], yl = y - k * ph, v = y / S;
+      for (let x = 0; x < S; x++) {
+        const u = x / S;
+        const warp = n(u * 3, v * 5 + P.off, 3, 256) * 2.6 + n(u * 9, v * 22 + P.off, 9, 256) * 0.7;   // veines en « cathédrale »
+        const ring = (yl * 0.11 * P.w + warp * 1.1) % 1;
+        const late = Math.pow(Math.sin(Math.PI * ring), 10) * (0.55 + 0.45 * n(u * 20, v * 40 + P.off, 20, 256));   // bois d'été, plus sombre
+        const fib = n(u * 64, v * 300 + P.off, 64, 256);                          // fibres étirées
+        const fig = n(u * 6, v * 10 + P.off * 0.3, 6, 256);                       // nuances larges
+        let L = P.tone * (0.92 - 0.11 * late + 0.1 * (fib - 0.5) + 0.1 * (fig - 0.5));
+        let R = 0.64 + 0.14 * late + 0.12 * (fib - 0.5);   // vernis mat : reflets diffus
+                if (yl < 1.2) { L *= 0.62; R = 0.85; }                                    // joint entre lames
+        else if (yl < 2.6) { L *= 0.9; R = 0.7; }
+        const i = (y * S + x) * 4;
+        ci.data[i] = Math.min(255, 226 * L); ci.data[i + 1] = Math.min(255, 196 * L); ci.data[i + 2] = Math.min(255, 160 * L); ci.data[i + 3] = 255;
+        ri.data[i] = ri.data[i + 1] = ri.data[i + 2] = Math.min(255, 255 * R); ri.data[i + 3] = 255;
+      }
+    }
+    cg.putImageData(ci, 0, 0); rg.putImageData(ri, 0, 0);
+    const tex = c => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(4000 / 640, 4000 / 640); t.anisotropy = ANISO; return t; };
+    const map = tex(cc); map.encoding = T.sRGBEncoding;
+    return { map, rough: tex(rc) };
+  }
+  const wood = woodTextures();
+  const deskMat = new T.MeshStandardMaterial({ map: wood.map, roughnessMap: wood.rough, roughness: 1, bumpMap: wood.map, bumpScale: 0.25,
+    envMapIntensity: 0.32, transparent: true });
+  deskMat.onBeforeCompile = sh => {   // le bureau s'estompe en douceur dans le fond de la scène
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDeskW;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvDeskW = (modelMatrix * vec4(position, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDeskW;')
+      .replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= 1.0 - smoothstep(520.0, 1250.0, length(vDeskW.xz * vec2(0.8, 1.0)));');
+  };
+  const desk = new T.Mesh(new T.PlaneGeometry(4000, 4000), deskMat);
+  desk.rotation.x = -Math.PI / 2; desk.position.y = -FOOT; desk.receiveShadow = true; desk.renderOrder = -2; scene.add(desk);
+  // ombre de contact sous le boîtier et sous les pieds (là où l'ombre portée ne suffit pas)
+  const contact = (() => {
+    const M = 90, W = OUT[0] + 2 * M, D = OUT[1] + 2 * M, k = 1.2, c = document.createElement('canvas');
+    c.width = Math.round(W * k); c.height = Math.round(D * k); const g = c.getContext('2d');
+    g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 34 * k; g.shadowOffsetX = 10000;
+    g.fillStyle = '#000'; g.fillRect((M + 6) * k - 10000, (M + 6) * k, (OUT[0] - 12) * k, (OUT[1] - 12) * k);
+    g.shadowColor = 'transparent';
+    [[20, 20], [OUT[0] - 20, 20], [20, OUT[1] - 20], [OUT[0] - 20, OUT[1] - 20]].forEach(([x, y]) => {
+      const gr = g.createRadialGradient((M + x) * k, (M + y) * k, 0, (M + x) * k, (M + y) * k, 19 * k);
+      gr.addColorStop(0, 'rgba(0,0,0,0.75)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.35)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect((M + x - 20) * k, (M + y - 20) * k, 40 * k, 40 * k);
+    });
+    const t = new T.CanvasTexture(c);
+    const m = new T.Mesh(new T.PlaneGeometry(W, D), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, opacity: 0.85 }));
+    m.rotation.x = -Math.PI / 2; m.position.set(0, -FOOT + 0.25, 0); m.renderOrder = -1; m.userData.noClip = true; scene.add(m);
+    return m;
+  })();
+  function applyTheme() {
+    deskMat.color.copy(lin(css('--desk') || '#d9c7aa'));
+    if (air) air.recolor(css('--cold') || '#2f86d0', css('--hot') || '#e0603a');
+  }
+
+  // ---------------- matériaux : PBR + micro-relief procédural calculé dans le shader
+  //  PETG : couches de 0,2 mm sur les flancs, lignes de remplissage à 45° sur les dessus, face côté plateau
+  //         au grain mat du PEI texturé ; vernis léger (le PETG est brillant).
+  //  ALU  : aluminium brossé (portable). GRAIN : plastique moulé grainé (chargeur, TPU).
+  //  Tous : couleur de la face coupée en mode « Coupe ».
+  // Le relief s'efface quand il devient plus fin qu'un pixel (pas de moiré) : seul reste son effet sur la brillance.
+  const GLSL_V = `
+varying vec3 vLoc; varying vec3 vUpV; varying vec3 vXV; varying vec3 vZV; varying vec3 vDgV;`;
+  const GLSL_F = GLSL_V + `
+uniform vec3 uCap; uniform float uPei;
+float sH(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float sN(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(sH(i), sH(i + vec2(1.0, 0.0)), u.x), mix(sH(i + vec2(0.0, 1.0)), sH(i + vec2(1.0, 1.0)), u.x), u.y); }
+vec3 sT(vec3 d, vec3 n) { vec3 t = d - n * dot(n, d); float l = length(t); return l > 1e-4 ? t / l : vec3(0.0); }`;
+  const GLSL_SURF = `
+float sPei = 0.0;
+{
+  vec3 up = normalize(vUpV);
+  float upd = dot(normal, up);
+#ifdef SURF_PETG
+  float horiz = smoothstep(0.8, 0.95, abs(upd));
+  float lp = vLoc.y / 0.2;
+  float aL = (1.0 - smoothstep(0.3, 0.85, fwidth(lp))) * (1.0 - horiz);
+  float lay = cos(lp * 6.2831853), jit = sH(vec2(floor(lp), 3.7)) - 0.5;
+  normal = normalize(normal + sT(up, normal) * (lay * 0.3 + jit * 0.14) * aL);
+  diffuseColor.rgb *= 1.0 - 0.07 * aL * (0.5 - 0.5 * lay);
+  roughnessFactor += 0.07 * (1.0 - horiz);
+  sPei = smoothstep(0.8, 0.95, upd * uPei);
+  float topf = smoothstep(0.8, 0.95, -upd * uPei);
+  float tl = dot(vLoc.xz, vec2(0.70710678)) / 0.42;
+  float aT = (1.0 - smoothstep(0.3, 0.85, fwidth(tl))) * topf;
+  normal = normalize(normal + sT(normalize(vDgV), normal) * cos(tl * 6.2831853) * 0.24 * aT);
+  vec2 gq = vLoc.xz / 0.16;
+  float aP = (1.0 - smoothstep(0.35, 0.9, length(fwidth(gq)))) * sPei;
+  float gx = sN(gq + vec2(0.5, 0.0)) - sN(gq - vec2(0.5, 0.0)), gz = sN(gq + vec2(0.0, 0.5)) - sN(gq - vec2(0.0, 0.5));
+  normal = normalize(normal + (sT(normalize(vXV), normal) * gx + sT(normalize(vZV), normal) * gz) * 0.55 * aP);
+  roughnessFactor = mix(roughnessFactor, 0.6 + 0.1 * (sN(gq * 0.37) - 0.5), sPei);
+  diffuseColor.rgb *= 1.0 - 0.18 * sPei;
+#endif
+#ifdef SURF_ALU
+  vec2 bq = vec2(vLoc.x / 28.0, vLoc.z / 0.45);
+  float st = sN(bq) * 0.6 + sN(bq * vec2(2.3, 1.7) + 4.1) * 0.4;
+  float aB = 1.0 - smoothstep(0.3, 0.9, fwidth(bq.y));
+  roughnessFactor = clamp(roughnessFactor + (st - 0.5) * 0.2 * mix(0.35, 1.0, aB), 0.05, 1.0);
+  normal = normalize(normal + sT(normalize(vZV), normal) * (st - 0.5) * 0.1 * aB);
+#endif
+#ifdef SURF_GRAIN
+  vec2 gp = (vLoc.xz + vLoc.y * 0.7) / 0.3;
+  float aG = 1.0 - smoothstep(0.3, 0.9, length(fwidth(gp)));
+  float gn = sN(gp) * 0.65 + sN(gp * 2.7) * 0.35;
+  roughnessFactor = clamp(roughnessFactor + (gn - 0.5) * 0.22 * aG + 0.04 * (1.0 - aG), 0.05, 1.0);
+  normal = normalize(normal + (sT(normalize(vXV), normal) * (gn - 0.5) + sT(normalize(vZV), normal) * (sN(gp + 7.3) - 0.5)) * 0.35 * aG);
+#endif
+}`;
+  const PATCHED = [];
+  function surface(m, o = {}) {
+    m.defines = Object.assign({}, m.defines, o.kind ? { ['SURF_' + o.kind]: '' } : {});
+    m.extensions = Object.assign({}, m.extensions, { derivatives: true });
+    const U = { uCap: { value: lin(o.cap || '#55595f') }, uPei: { value: o.pei || 0 } };
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + GLSL_V)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+vLoc = position; vUpV = normalMatrix * vec3(0.0, 1.0, 0.0); vXV = normalMatrix * vec3(1.0, 0.0, 0.0);
+vZV = normalMatrix * vec3(0.0, 0.0, 1.0); vDgV = normalMatrix * vec3(0.70710678, 0.0, 0.70710678);`);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + GLSL_F)
+        .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + GLSL_SURF)
+        .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef CLEARCOAT\nmaterial.clearcoat *= 1.0 - sPei;\n#endif')
+        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\nif (!gl_FrontFacing) gl_FragColor = vec4(uCap, 1.0);');
+    };
+    PATCHED.push(m);
+    return m;
+  }
+  const phys = (c, o) => new T.MeshPhysicalMaterial(Object.assign({ color: lin(c) }, o));
+  const PETG = { roughness: 0.52, clearcoat: 0.1, clearcoatRoughness: 0.45, envMapIntensity: 0.9 };   // PETG mat
+  const shellMat = surface(phys('#242528', PETG), { kind: 'PETG', cap: '#5a5fd0', pei: -1 });   // fond : imprimé fond sur le plateau
+  const lidMat = surface(phys('#242528', PETG), { kind: 'PETG', cap: '#5a5fd0', pei: 1 });      // couvercle : imprimé dessus contre le plateau
+  const tpuMat = surface(phys('#8a9099', { roughness: 0.72, sheen: lin('#b4bac2'), envMapIntensity: 0.55 }), { kind: 'GRAIN' });   // TPU 95A gris (Obilab)
+  const lidTpuMat = surface(phys('#8a9099', { roughness: 0.72, sheen: lin('#b4bac2'), envMapIntensity: 0.55 }), { kind: 'GRAIN' });   // cales du couvercle (s'effacent avec lui)
+  const rubberMat = surface(phys('#1b1c1e', { roughness: 0.8, sheen: lin('#3b3d42'), envMapIntensity: 0.5 }), { kind: 'GRAIN' });
+  const darkMat = surface(new T.MeshStandardMaterial({ color: lin('#0a0b0c'), roughness: 0.85 }));
+  const pcMat = surface(phys('#a4a8ac', { roughness: 0.4, metalness: 1.0, envMapIntensity: 0.95 }), { kind: 'ALU', cap: '#a2aab1' });
+  const pcLidMat = surface(phys('#aeb2b6', { roughness: 0.34, metalness: 1.0, envMapIntensity: 1.0 }), { kind: 'ALU', cap: '#a2aab1' });
+  const chgMat = surface(phys('#151617', { roughness: 0.62, envMapIntensity: 0.7 }), { kind: 'GRAIN' });
+  const cableMat = surface(phys('#141516', { roughness: 0.42, clearcoat: 0.15, clearcoatRoughness: 0.4, envMapIntensity: 0.8 }));
+  // câble secteur : il part au loin et s'estompe avec le bureau
+  const farCableMat = surface(phys('#141516', { roughness: 0.42, clearcoat: 0.15, clearcoatRoughness: 0.4, envMapIntensity: 0.8, transparent: true }));
+  { const f = farCableMat.onBeforeCompile; farCableMat.onBeforeCompile = sh => { f(sh);
+    sh.fragmentShader = sh.fragmentShader.replace('if (!gl_FrontFacing)', 'gl_FragColor.a *= 1.0 - smoothstep(520.0, 1150.0, length(vLoc.xz * vec2(0.8, 1.0)));\nif (!gl_FrontFacing)'); }; }
+  const metalMat = surface(phys('#d9dce0', { roughness: 0.16, metalness: 1.0, envMapIntensity: 1.2 }), { cap: '#a2aab1' });
+  const blueMat = surface(phys('#1f5fd6', { roughness: 0.42, clearcoat: 0.3 }));
+  const goldMat = surface(phys('#d8aa4e', { roughness: 0.22, metalness: 1.0 }));
+  // pièces enfermées : leur éclairage d'ambiance baisse quand le boîtier est fermé (pas d'occlusion sinon)
+  const INSIDE = [pcMat, pcLidMat, chgMat, metalMat, goldMat, blueMat].map(m => ({ m, e: m.envMapIntensity }));
+  const glowMat = new T.MeshStandardMaterial({ color: lin('#141517'), roughness: 0.8 });   // fente de sortie du portable
+  function rbox(x0, y0, z0, x1, y1, z1, r, mat, parent) {   // boîte aux arêtes arrondies (repli : boîte simple)
+    const w = Math.abs(x1 - x0), h = Math.abs(z1 - z0), d = Math.abs(y1 - y0);
+    const g = T.RoundedBoxGeometry ? new T.RoundedBoxGeometry(w, h, d, 4, Math.min(r, h / 2 - 0.01)) : new T.BoxGeometry(w, h, d);
+    const m = mesh(g, mat, parent); m.position.copy(P((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); return m;
+  }
+
+  function mesh(geo, mat, parent, cast = true) {
+    const m = new T.Mesh(geo, mat); m.castShadow = cast; m.receiveShadow = true; (parent || scene).add(m); return m;
+  }
+  function box(x0, y0, z0, x1, y1, z1, mat, parent) {
+    const m = mesh(new T.BoxGeometry(Math.abs(x1 - x0), Math.abs(z1 - z0), Math.abs(y1 - y0)), mat, parent);
+    m.position.copy(P((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)); return m;
+  }
+  function cyl(x, y, z0, h, r0, r1, mat, parent, seg = 40) {
+    const m = mesh(new T.CylinderGeometry(r1 === undefined ? r0 : r1, r0, h, seg), mat, parent);
+    m.position.copy(P(x, y, z0 + h / 2)); return m;
+  }
+  function rrShape(x0, y0, w, d, r) {
+    const s = new T.Shape(), X = x => x - cx, Y = y => y - cy;
+    s.moveTo(X(x0 + r), Y(y0)); s.lineTo(X(x0 + w - r), Y(y0)); s.quadraticCurveTo(X(x0 + w), Y(y0), X(x0 + w), Y(y0 + r));
+    s.lineTo(X(x0 + w), Y(y0 + d - r)); s.quadraticCurveTo(X(x0 + w), Y(y0 + d), X(x0 + w - r), Y(y0 + d));
+    s.lineTo(X(x0 + r), Y(y0 + d)); s.quadraticCurveTo(X(x0), Y(y0 + d), X(x0), Y(y0 + d - r));
+    s.lineTo(X(x0), Y(y0 + r)); s.quadraticCurveTo(X(x0), Y(y0), X(x0 + r), Y(y0)); return s;
+  }
+  function extrude(shape, z0, depth, mat, parent, bevel) {
+    const g = new T.ExtrudeGeometry(shape, Object.assign({ depth, bevelEnabled: false, curveSegments: 14 }, bevel || {}));
+    g.rotateX(-Math.PI / 2);   // (x, y du plan, épaisseur) → (x, hauteur, -y) : l'arrière part vers -z
+    const m = mesh(g, mat, parent); m.position.y = z0; return m;
+  }
+
+  // ---------------- fond (base)
+  const base = new T.Group(); scene.add(base);
+  extrude(rrShape(0, 0, OUT[0], OUT[1], CR), 0, FLOOR, shellMat, base);
+  // coins arrondis
+  [[CR, CR], [OUT[0] - CR, CR], [CR, OUT[1] - CR], [OUT[0] - CR, OUT[1] - CR]].forEach(([x, y]) => cyl(x, y, 0, OUT[2], CR, CR, shellMat, base, 28));
+  // façade lisse (l'air entre par le fond)
+  box(CR, 0, 0, OUT[0] - CR, WALL, OUT[2], shellMat, base);
+  // flanc droit, arrière
+  box(OUT[0] - WALL, CR, 0, OUT[0], OUT[1] - CR, OUT[2], shellMat, base);
+  box(CR, OUT[1] - WALL, 0, LV_X[0], OUT[1], OUT[2], shellMat, base);
+  box(LV_X[1], OUT[1] - WALL, 0, OUT[0] - CR, OUT[1], OUT[2], shellMat, base);
+  // flanc gauche avec lamelles (zone de sortie d'air)
+  const L0 = LV_Y[0], L1 = LV_Y[1];
+  box(0, CR, 0, WALL, L0, OUT[2], shellMat, base);
+  box(0, L1, 0, WALL, OUT[1] - CR, OUT[2], shellMat, base);
+  const slots = [0, 1, 2, 3, 4, 5].map(i => BAND_Z + i * 4.4 - 1.5);
+  let zc = 0;
+  slots.forEach(z => { box(0, L0, zc, WALL, L1, z, shellMat, base); box(LV_X[0], OUT[1] - WALL, zc, LV_X[1], OUT[1], z, shellMat, base); zc = z + 2.4; });
+  box(0, L0, zc, WALL, L1, OUT[2], shellMat, base); box(LV_X[0], OUT[1] - WALL, zc, LV_X[1], OUT[1], OUT[2], shellMat, base);
+  // lignes de jonction assumées (avant, arrière)
+  box(SX - 0.6, -0.15, 0.5, SX + 0.6, 0.2, OUT[2] - 0.5, darkMat, base);
+  box(SX - 0.6, OUT[1] - 0.2, 0.5, SX + 0.6, OUT[1] + 0.15, OUT[2] - 0.5, darkMat, base);
+
+  // tiroirs filtrants : cadre, lamelles, tamis
+  const meshTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 13, 32); g.fillRect(0, 0, 32, 13);
+    const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; return t;
+  })();
+  const meshMats = [];
+  // grille dans le fond (zone pleine sur la couture) et filtre PETG clipsé dessous
+  for (let x = GR.x0; x <= GR.x1 - 3; x += 5) if (x + 3 < SX - 5 || x > SX + 13)
+    rbox(x, GR.y0, FLOOR - 0.3, x + 3, GR.y1, FLOOR + 0.04, 1.4, darkMat, base).castShadow = false;
+  const filters = [];
+  {
+    const g = new T.Group(); scene.add(g); filters.push(g);   // pièce à part : elle ne suit pas les moitiés du fond
+    const x0 = FL.x, y0 = FL.y, x1 = FL.x + FL.w, y1 = FL.y + FL.d, b = 6;
+    box(x0, y0, -3, x1, y0 + b, 0, shellMat, g); box(x0, y1 - b, -3, x1, y1, 0, shellMat, g);
+    box(x0, y0, -3, x0 + b, y1, 0, shellMat, g); box(x1 - b, y0, -3, x1, y1, 0, shellMat, g);
+    [[x0, y0], [x1 - 12, y0], [x0, y1 - 12], [x1 - 12, y1 - 12]].forEach(([x, y]) => box(x, y, -3, x + 12, y + 12, 0, shellMat, g));   // coins à clips
+    box(x0 + FL.w / 2 - 15, y0 - 8, -3, x0 + FL.w / 2 + 15, y0, -1.4, shellMat, g);   // languette
+    const tex = meshTex.clone(); tex.needsUpdate = true; tex.repeat.set((FL.w - 2 * b) / 2, (FL.d - 2 * b) / 2);
+    const mm = new T.MeshStandardMaterial({ color: shellMat.color.clone(), map: tex, alphaTest: 0.5, side: T.DoubleSide, roughness: 0.6 }); meshMats.push(mm);
+    const pl = mesh(new T.PlaneGeometry(FL.w - 2 * b, FL.d - 2 * b), mm, g, false);
+    pl.rotation.x = -Math.PI / 2; pl.position.copy(P(x0 + FL.w / 2, y0 + FL.d / 2, -2.7));
+  }
+
+  // intérieur : cloisons, cales, équerres, colonnes, rails
+  const inner = new T.Group(); base.add(inner);
+  const tw = (x0, y0, x1, y1, h = OUT[2] - 0.5) => box(x0, y0, FLOOR, x1, y1, h, shellMat, inner);
+  tw(WALL, Y_L - 1.2, EXH[0] - 1, CH_Y0);                      // cloison avant de la chambre, prolongée jusqu'à la sortie du portable
+  tw(CAM_X1, DUCT_Y1, CAM_X1 + 2, OUT[1] - WALL);              // chambre / chargeur
+  tw(CAM_X1, DUCT_Y1, DX1 + 2, DUCT_Y1 + 2);                   // cloison commune : fond du conduit, avant du chargeur
+  tw(DX1, Y_L - 1.2, DX1 + 2, DUCT_Y1 + 2);                    // conduit : cloison du bout
+  tw(BAY.x1 - 2, BAY.y0, BAY.x1, OUT[1] - WALL);
+  box(PC_O[0] - 2, PC_O[1] + PC[1] - 3, FLOOR, DX1, Y_L, FLOOR + 11, shellMat, inner);   // jupe sous le bord arrière du portable
+  box(PC_O[0] + 1, PC_O[1] + PC[1] - 2.8, FLOOR + 11, DX1 - 1.6, PC_O[1] + PC[1] - 1.2, PC_O[2] + 1.0, shellMat, inner);   // son arête PETG, 0,5 mm sous le portable
+  // congés de guidage de l'air chaud (pleine hauteur) : bout du conduit, entrée de la chambre
+  function fillet(c, d, r) {
+    const s = new T.Shape(), o = [c[0] + d[0] * r, c[1] + d[1] * r];
+    s.moveTo(c[0] - cx, c[1] - cy);
+    for (let a = 0; a <= 90; a += 6) {
+      const t = a * Math.PI / 180; s.lineTo(o[0] - d[0] * r * Math.cos(t) - cx, o[1] - d[1] * r * Math.sin(t) - cy);
+    }
+    s.closePath(); extrude(s, FLOOR, OUT[2] - 0.5 - FLOOR, shellMat, inner);
+  }
+  fillet([DX1, DUCT_Y1], [-1, -1], DUCT_D);
+  fillet([WALL, CH_Y0], [1, 1], DUCT_D);
+  box(CHG.x + 10, CHG.y - 2.5, FLOOR, CHG.x + CHG.l - 10, CHG.y - 0.5, FLOOR + 8, shellMat, inner);   // rail
+  [61, 131, 201].forEach(x => box(x - 3, CHG.y + CHG.w + 0.5, FLOOR, x + 3, OUT[1] - WALL, FLOOR + 20, shellMat, inner));
+  function pill(x, y, a, l, w, z0, h, mat, parent) {   // oblong (patin, appui)
+    const g = new T.Group(); (parent || scene).add(g); g.position.copy(P(x, y, z0)); g.rotation.y = a * Math.PI / 180;
+    const b = mesh(new T.BoxGeometry(l - w, h, w), mat, g); b.position.y = h / 2;
+    [-1, 1].forEach(s => { const c = mesh(new T.CylinderGeometry(w / 2, w / 2, h, 32), mat, g); c.position.set(s * (l - w) / 2, h / 2, 0); });
+    return g;
+  }
+  PATINS.forEach(([x, y, a]) => pill(x, y, a, 51, 15, FLOOR, 12, shellMat, inner));   // appuis sous les patins
+  const g0 = [PC_O[0] - 2, PC_O[1] - 2], g1 = [PC_O[0] + PC[0] + 2, PC_O[1] + PC[1] + 2], GH = 30, GL = 18, GG = 2.5;
+  [[g0[0], g0[1], -1, -1], [g1[0], g0[1], 1, -1], [g0[0], g1[1], -1, 1], [g1[0], g1[1], 1, 1]].forEach(([x, y, sx_, sy_]) => {
+    const xa = sx_ < 0 ? x - GG : x, ya = sy_ < 0 ? y - GG : y;
+    box(xa, sy_ < 0 ? y - GG : y - 4, FLOOR, xa + GG, sy_ < 0 ? y + GL : y + GG, FLOOR + GH, shellMat, inner);   // arrière : jambe courte (prises au fond)
+    box(sx_ < 0 ? x - GG : x - GL, ya, FLOOR, sx_ < 0 ? x + GL : x + GG, ya + GG, FLOOR + GH, shellMat, inner);
+    // capuchons TPU (équerres avant)
+    if (sy_ < 0) box(sx_ < 0 ? x : x - 2.2, sy_ < 0 ? y + 4 : y - GL, FLOOR + 1, sx_ < 0 ? x + 2.2 : x, sy_ < 0 ? y + GL : y - 4, FLOOR + GH + 1.2, tpuMat, inner);
+  });
+  [[7, 7], [426, 7], [176.5, 7], [256.5, 7], [7, 310], [426, 310], [7, 122.25], [426, 188.5]]
+    .forEach(([x, y]) => cyl(x, y, FLOOR, 31.9, 4.5, 4.5, shellMat, inner, 20));
+  // éclisses de jonction
+  box(SX - 5, 2.8, FLOOR, SX + 5, 9.8, FLOOR + 32.9, shellMat, inner);
+  box(SX - 5, OUT[1] - WALL - 6.8, FLOOR, SX + 5, OUT[1] - WALL, FLOOR + 32.9, shellMat, inner);
+  // arceaux d'attache
+  [[26.5, 32, 90], [406.5, 32, 90], [26.5, 132, 90], [101.5, 233, 0], [200, 233, 0], [301.5, 233, 0]].forEach(([x, y, a]) => {
+    const g = new T.Group(); inner.add(g); g.position.copy(P(x, y, FLOOR)); g.rotation.y = a * Math.PI / 180;
+    [-5.5, 5.5].forEach(s => { const m = mesh(new T.BoxGeometry(3, 7, 4), shellMat, g); m.position.set(s, 3.5, 0); });
+    const b = mesh(new T.BoxGeometry(14, 2, 4), shellMat, g); b.position.set(0, 6, 0);
+  });
+
+  // ---------------- portable, chargeur, prises
+  const pcGroup = new T.Group(); scene.add(pcGroup);
+  PATINS.forEach(([x, y, a]) => pill(x, y, a, 35, 10, PC_O[2], 1.6, rubberMat, pcGroup));   // patins en caoutchouc
+  rbox(PC_O[0], PC_O[1], PC_O[2] + 1.5, PC_O[0] + PC[0], PC_O[1] + PC[1], PC_O[2] + 13, 4, pcMat, pcGroup);
+  // grille d'aspiration (perforée) sous le portable
+  box(INTAKE[0], INTAKE[1], PC_O[2] + 1.45, INTAKE[2], INTAKE[3], PC_O[2] + 1.55, darkMat, pcGroup).castShadow = false;
+  rbox(PC_O[0] + 0.5, PC_O[1] + 0.5, PC_O[2] + 13.1, PC_O[0] + PC[0] - 0.5, PC_O[1] + PC[1] - 0.5, PC_O[2] + PC[2], 3, pcLidMat, pcGroup);
+  // joint sombre entre la base et l'écran (sur le pourtour seulement : le portable reste translucide en mode flux d'air)
+  [[PC_O[0] + 3, PC_O[1] + 1, PC_O[0] + PC[0] - 3, PC_O[1] + 4], [PC_O[0] + 3, PC_O[1] + PC[1] - 4, PC_O[0] + PC[0] - 3, PC_O[1] + PC[1] - 1],
+   [PC_O[0] + 1, PC_O[1] + 4, PC_O[0] + 4, PC_O[1] + PC[1] - 4], [PC_O[0] + PC[0] - 4, PC_O[1] + 4, PC_O[0] + PC[0] - 1, PC_O[1] + PC[1] - 4]]
+    .forEach(([a, b, c, d]) => box(a, b, PC_O[2] + 12.9, c, d, PC_O[2] + 13.2, darkMat, pcGroup));
+  // logo discret sur le capot
+  cyl(PC_O[0] + PC[0] / 2, PC_O[1] + PC[1] / 2, PC_O[2] + PC[2], 0.15, 13, 13, metalMat, pcGroup, 40);
+  const hinge = mesh(new T.CylinderGeometry(3.4, 3.4, PC[0] - 2 * 62, 32), darkMat, pcGroup);
+  hinge.rotation.z = Math.PI / 2; hinge.position.copy(P(PC_O[0] + PC[0] / 2, PC_O[1] + PC[1] - 3.2, PC_O[2] + 13));
+  const glow = box(EXH[0], PC_O[1] + PC[1] - 0.6, PC_O[2] + 3, EXH[1], PC_O[1] + PC[1] + 0.4, PC_O[2] + 9, glowMat, pcGroup);
+  glow.castShadow = false;
+  const chgGroup = new T.Group(); scene.add(chgGroup);
+  const CB = [CHG.x + CHG.rm, CHG.x + CHG.l - CHG.rp];   // le bloc, entre les deux parties rigides
+  rbox(CB[0], CHG.y, FLOOR, CB[1], CHG.y + CHG.w, FLOOR + CHG.h, 6, chgMat, chgGroup);
+  // étiquette du chargeur (sérigraphie générique)
+  (() => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 256; const g = c.getContext('2d');
+    g.fillStyle = '#1d1e20'; g.fillRect(0, 0, 1024, 256);
+    g.strokeStyle = '#6d7277'; g.lineWidth = 3; g.strokeRect(6, 6, 1012, 244);
+    g.fillStyle = '#9da2a7'; g.font = '600 46px Inter, Segoe UI, sans-serif'; g.fillText('AC ADAPTER  65 W', 36, 78);
+    g.font = '500 32px Inter, Segoe UI, sans-serif';
+    g.fillText('INPUT  100–240 V ~ 1.7 A  50–60 Hz', 36, 140); g.fillText('OUTPUT  19.5 V ⎓ 3.33 A', 36, 196);
+    g.lineWidth = 4; g.strokeRect(880, 120, 90, 90); g.strokeRect(902, 142, 46, 46);   // double isolation
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = ANISO;
+    const lab = mesh(new T.PlaneGeometry(80, 20), new T.MeshStandardMaterial({ map: t, roughness: 0.55, envMapIntensity: 0.6 }), chgGroup, false);
+    lab.rotation.x = -Math.PI / 2; lab.position.copy(P((CB[0] + CB[1]) / 2, CHG.y + CHG.w / 2, FLOOR + CHG.h + 0.06));
+  })();
+  // embouts des deux câbles du chargeur
+  [[CHG.x, CB[0]], [CB[1], CHG.x + CHG.l]].forEach(([a, b]) => {   // manchons rigides, effilés vers le câble
+    const m = mesh(new T.CylinderGeometry(4.2, 5.2, b - a, 28), cableMat, chgGroup);
+    m.rotation.z = (a < CB[0] ? -1 : 1) * Math.PI / 2; m.position.copy(P((a + b) / 2, CY, 17));
+  });
+  // fiches branchées sur les flancs du portable
+  const plugs = [[1, 218, 32], [1, 195, 30], [-1, 216, 30], [-1, 197, 30]];   // relevé : toutes au fond
+  plugs.forEach(([s, yy, L]) => {
+    const y = PC_O[1] + yy, x0 = s > 0 ? PC_O[0] + PC[0] : PC_O[0] - L, x1 = s > 0 ? PC_O[0] + PC[0] + L : PC_O[0];
+    box(x0, y - 5, PC_O[2] + 3, x1, y + 5, PC_O[2] + 11, cableMat, pcGroup);
+  });
+  // façade arrière : rallonges USB vissées, keystone RJ45, bouchon secteur
+  const nP0 = base.children.length;   // prises arrière et bouchon : repérés pour la sélection
+  const yb = OUT[1];
+  PORTS.forEach(([x, k]) => {
+    if (k === 'usb') {
+      // dehors : découpe 14 × 7, la prise est juste derrière le mur aminci (1,2 mm), 2 vis M3
+      box(x - 7, yb - 0.4, PORT_Z - 3.5, x + 7, yb + 0.02, PORT_Z + 3.5, darkMat, base);
+      box(x - 6.3, yb - 0.3, PORT_Z - 2.6, x + 6.3, yb + 0.04, PORT_Z + 2.6, metalMat, base);
+      box(x - 5.7, yb - 0.2, PORT_Z - 2.0, x + 5.7, yb + 0.06, PORT_Z + 2.0, darkMat, base);
+      box(x - 5.2, yb - 0.1, PORT_Z + 0.1, x + 5.2, yb + 0.08, PORT_Z + 1.6, darkMat, base);   // languette
+      [-15, 15].forEach(d => cyl(x + d, yb + 1.7, PORT_Z, 0.1, 2.75, 2.75, metalMat, base, 24).rotation.x = Math.PI / 2);   // têtes des vis
+      // dedans : oreilles plaquées contre le mur, corps de la prise
+      box(x - 20, yb - 1.2 - 1.6, PORT_Z - 6, x + 20, yb - 1.2, PORT_Z + 6, darkMat, base);
+      box(x - 8, yb - 1.2 - 22, PORT_Z - 4.5, x + 8, yb - 2.8, PORT_Z + 4.5, darkMat, base);
+    } else {
+      // keystone DIGITUS blindé : face métallique, ouverture RJ45 ; corps métallique dedans
+      box(x - 7.4, yb - 0.4, PORT_Z - 8.1, x + 7.4, yb + 0.3, PORT_Z + 8.1, metalMat, base);
+      box(x - 5.9, yb - 0.3, PORT_Z - 5.5, x + 5.9, yb + 0.34, PORT_Z + 3.5, darkMat, base);
+      for (let p = 0; p < 8; p++) box(x - 4.45 + p * 1.27 - 0.25, yb + 0.3, PORT_Z + 1.6, x - 4.45 + p * 1.27 + 0.25, yb + 0.36, PORT_Z + 3.3, goldMat, base);
+      box(x - 7.4, yb - 40, PORT_Z - 8.1, x + 7.4, yb - 1.8, PORT_Z + 8.1, metalMat, base);
+    }
+  });
+  box(MAINS_X - 4, OUT[1] - WALL, 17.4 - 4, MAINS_X + 4, OUT[1] + 0.6, OUT[2], tpuMat, base);
+  base.children.slice(nP0, -1).forEach(o => { o.userData.part = 'prises'; });
+  base.children[base.children.length - 1].userData.part = 'bouchon';
+
+  // ---------------- câbles
+  const cables = new T.Group(); scene.add(cables);
+  function tube(pts, r = 2.1, mat = cableMat) {
+    const curve = new T.CatmullRomCurve3(pts.map(p => P(p[0], p[1], p[2])), false, 'centripetal');
+    mesh(new T.TubeGeometry(curve, Math.max(60, pts.length * 18), r, 16, false), mat, cables);
+  }
+  // 19 V : traverse la cloison dans l'axe de sa partie rigide, derrière le conduit, puis le flanc droit jusqu'au jack
+  // (le surplus est rangé à la main dans la zone droite)
+  tube([[CHG.x + CHG.l - 2, CY, 17], [BAY.x1 + 8, CY - 2, 15], [DX1 - 6, 268, 12], [DX1 + 16, 263, 10], [R + 18, Y_L - 4, 9],
+    [R + 22, 190, 6], [R + 38, 150, 6], [R + 30, 120, 7], [R + 16, 150, 9], [R + 34, 200, 16], [R + 38, PC_O[1] + 212, 21], [R + 32, PC_O[1] + 218, 21.4]]);
+  // RJ45 : keystone → flanc droit
+  tube([[384, OUT[1] - 42, PORT_Z], [380, Y_L + 10, 16], [R + 22, Y_L - 2, 13], [R + 40, PC_O[1] + 208, 16], [R + 30, PC_O[1] + 195, 21.4]], 2.4);
+  // USB : prises arrière → derrière le conduit → sous l'arrière du portable → flanc gauche, au fond
+  [[296, 216, 0], [340, 197, 5]].forEach(([x, yy, o]) => tube([[x, OUT[1] - 24, PORT_Z], [x + 2, 271 - o * 0.4, 14], [DX1 + 12 + o, 266 - o, 7],
+    [DX1 + 22 + o, Y_L - 6, 4.6], [DX1 - 10, 233.5 - o * 0.5, 4.6], [90, 233.5 - o * 0.5, 4.6], [60, 228 - o * 2, 5.5],
+    [30, 200 - o * 3, 8], [36 - o, 150, 5 + o], [36 - o, 60, 5 + o], [26, 42 + o, 5 + o], [14 + o, 60, 5 + o], [14 + o, 150, 5 + o],   // surplus enroulé
+    [20, 190 - o * 2, 9], [PC_O[0] - 38, PC_O[1] + yy - 4, 18], [PC_O[0] - 30, PC_O[1] + yy, 21.4]], 2.1));
+  // attaches TPU autour des boucles, accrochées aux arceaux
+  [32 + 30, 132].forEach(y => { box(10, y - 3.5, 1.6 + FLOOR, 41, y + 3.5, 3.2 + FLOOR, tpuMat, cables); box(10, y - 3.5, 12.5, 41, y + 3.5, 13.7, tpuMat, cables);
+    box(9, y - 3.5, FLOOR + 1.6, 10.6, y + 3.5, 13.7, tpuMat, cables); box(40.4, y - 3.5, FLOOR + 1.6, 42, y + 3.5, 13.7, tpuMat, cables); });
+  tube([[CHG.x + 2, CY, 17], [MAINS_X + 4, CY + 3, 17], [MAINS_X, CY + 15, 17.4], [MAINS_X, OUT[1] + 6, 17.4], [MAINS_X + 2, OUT[1] + 34, 6], [MAINS_X + 30, OUT[1] + 70, -FOOT + 2.2], [MAINS_X + 140, OUT[1] + 120, -FOOT + 2.2], [MAINS_X + 320, OUT[1] + 165, -FOOT + 2.2],
+    [MAINS_X + 500, OUT[1] + 280, -FOOT + 2.2], [MAINS_X + 640, OUT[1] + 540, -FOOT + 2.2], [MAINS_X + 760, OUT[1] + 950, -FOOT + 2.2]], 2.6, farCableMat);
+
+  // ---------------- pieds TPU
+  const feet = new T.Group(); scene.add(feet);
+  [[20, 20], [OUT[0] - 20, 20], [20, OUT[1] - 20], [OUT[0] - 20, OUT[1] - 20]].forEach(([x, y]) => cyl(x, y, -FOOT, FOOT, 12, 10.5, tpuMat, feet));
+
+  // ---------------- couvercle
+  // charnière virtuelle sur le bord arrière : en vue « ouvert », le capot se relève derrière le boîtier
+  const lidPivot = new T.Group(); scene.add(lidPivot);
+  const lid = new T.Group(); lidPivot.add(lid); lid.position.z = cy;
+  extrude(rrShape(1, 1, OUT[0] - 2, OUT[1] - 2, CR - 1), 1, 1, lidMat, lid, { bevelEnabled: true, bevelThickness: 1, bevelSize: 1, bevelSegments: 2 });
+  const lidSeam = box(SX - 0.6, 1, 2.85, SX + 0.6, OUT[1] - 1, 3.02, darkMat, lid);
+  {
+    const FH = 7, fx0 = PC_O[0] + 6, fy0 = PC_O[1] + 6, FLn = PC[0] - 12, FWd = PC[1] - 12, FW = 8, SL = 34;
+    // cadre presseur : appuie sur le pourtour du capot, jamais au centre
+    box(fx0, fy0, -FH, fx0 + FLn, fy0 + FW, 0.5, lidMat, lid); box(fx0, fy0 + FWd - FW, -FH, fx0 + FLn, fy0 + FWd, 0.5, lidMat, lid);
+    box(fx0, fy0 + FW, -FH, fx0 + FW, fy0 + FWd - FW, 0.5, lidMat, lid); box(fx0 + FLn - FW, fy0 + FW, -FH, fx0 + FLn, fy0 + FWd - FW, 0.5, lidMat, lid);
+    // 8 cales TPU de 34 mm à ailettes (coins et milieux des grands côtés, milieux des petits)
+    const pad = (x, y, alongX) => { const w = alongX ? SL : FW, d = alongX ? FW : SL;
+      box(x, y, -FH - 0.8, x + w, y + d, -FH, lidTpuMat, lid);
+      for (let i = 0; i < 3; i++) { const o = i * (FW - 0.8) / 2;
+        if (alongX) box(x, y + o, -FH - 2, x + w, y + o + 0.8, -FH - 0.8, lidTpuMat, lid); else box(x + o, y, -FH - 2, x + o + 0.8, y + d, -FH - 0.8, lidTpuMat, lid); } };
+    [2, (FLn - SL) / 2, FLn - SL - 2].forEach(x => [0, FWd - FW].forEach(y => pad(fx0 + x, fy0 + y, true)));
+    [0, FLn - FW].forEach(x => pad(fx0 + x, fy0 + (FWd - SL) / 2, false));
+    // lèvre de centrage qui rentre dans les murs
+    const L0 = WALL + 0.4, L1 = WALL + 2.4;
+    box(L0, L0, -3, OUT[0] - L0, L1, 0.5, lidMat, lid); box(L0, OUT[1] - L1, -3, OUT[0] - L0, OUT[1] - L0, 0.5, lidMat, lid);
+    box(L0, L1, -3, L1, OUT[1] - L1, 0.5, lidMat, lid); box(OUT[0] - L1, L1, -3, OUT[0] - L0, OUT[1] - L1, 0.5, lidMat, lid);
+    // nervure qui ferme le haut du circuit d'air chaud, derrière le portable
+    box(PC_O[0] - 3, Y_L - 1.2, -9.5, DX1, Y_L + 0.2, 0.5, lidMat, lid);
+    // nervures qui plaquent le chargeur, avec leurs cales TPU
+    [CHG.x + CHG.l * 0.3, CHG.x + CHG.l * 0.7].forEach(x => { box(x - 15, CY - 1.5, -8, x + 15, CY + 1.5, 0.5, lidMat, lid); box(x - 17, CY - 4, -10, x + 17, CY + 4, -8, lidTpuMat, lid); });
+    // douilles des vis
+    [[7, 7], [426, 7], [176.5, 7], [256.5, 7], [7, 310], [426, 310], [7, 122.25], [426, 188.5]].forEach(([x, y]) => cyl(x, y, -6, 6.5, 4.5, 4.5, lidMat, lid, 20));
+  }
+  const lidLines = [lidSeam];
+
+  // ---------------- flux d'air : lignes de courant (shader : comètes qui avancent à la vitesse locale,
+  //                  dégradé de température, bords adoucis), zones teintées, panache de sortie
+  let air = null;
+  (function buildAir() {
+    const lines = [];   // k : 0 air frais, 1 air chaud, 2 traversée du portable ; sp : vitesse relative ; T : température (°C) à chaque point
+    const EXC = (EXH[0] + EXH[1]) / 2, GZ = -FOOT / 2;
+    // air frais : pris au ras de la table, tout autour, sous la boîte → grille du fond → tamis → ventilateur
+    const coldL = (src, via, gx, ix) => lines.push({ k: 0, r: 1.25, arrows: [0.1], sp: [1.0, 1.0, 1.15, 1.35, 1.7, 1.5, 1.2, 1.6],
+      T: [21, 21, 21.2, 21.5, 21.8, 22.2, 22.8, 23.2],
+      pts: [src, via, [gx * 0.7 + via[0] * 0.3, IY + (via[1] - IY) * 0.35, GZ], [gx, IY + (via[1] - IY) * 0.12, GZ + 1],
+        [gx, IY + (via[1] - IY) * 0.06, -0.8], [gx * 0.85 + ix * 0.15, IY, FLOOR + 3], [ix, IY, 10], [ix, IY, 15.4]] });
+    [110, 160, 205, 240, 285, 325].forEach((x, i) => coldL([x, -95, GZ + 2], [x, -8, GZ], 112 + i * 42, IX - 90 + i * 36));
+    [70, 130, 190].forEach((y, i) => coldL([-95, y, GZ + 2], [-8, y, GZ], 102 + i * 12, IX - 100 + i * 8));
+    [70, 130, 190].forEach((y, i) => coldL([OUT[0] + 95, y, GZ + 2], [OUT[0] + 8, y, GZ], 330 - i * 12, IX + 100 - i * 8));
+    // traversée du portable : ventilateur → radiateur → sortie arrière (l'air prend ~25 °C)
+    [-80, -40, 0, 40, 80].forEach(d => lines.push({ k: 2, r: 1.15, arrows: [], sp: [1.3, 1.5, 1.7, 1.9, 1.9],
+      T: [23.2, 27, 38, 47, 49], pts: [[IX + d * 0.6, IY, 15.4], [IX + d * 0.7, IY + 14, 21], [IX + d * 0.85, 205, 23], [EXC + d * 1.05, 226, 23], [EXC + d * 1.2, Y_L - 6, 22]] }));
+    // air chaud : conduit → chambre du coin arrière gauche → lamelles vers le haut → panache qui se mélange
+    for (let i = 0; i < 8; i++) {
+      const o = i / 7, a = o - 0.5, z = 9 + (i % 4) * 7.5, ex = EXH[0] + 8 + o * (EXH[1] - EXH[0] - 16);
+      const head = [[ex, Y_L - 6, 18 + o * 6], [ex, Y_L + 3, 16 + o * 5], [ex - 20, Y_D + a * 10, z], [CAM_X1 + 20, Y_D + a * 8, z], [28, CH_Y0 + 18 + a * 10, z]];
+      const tail = i % 2 === 0
+        ? [[12, 258 + o * 40, z - 1], [1, 260 + o * 40, z + 1], [-24, 258 + o * 40, z + 22], [-62, 252 + o * 40, z + 62]]
+        : [[16 + a * 26, 296, z - 1], [17 + a * 26, OUT[1] - 1, z + 1], [18 + a * 30, OUT[1] + 24, z + 22], [20 + a * 40, OUT[1] + 62, z + 62]];
+      lines.push({ k: 1, r: 1.4, arrows: [0.93], sp: [1.6, 1.9, 1.8, 1.8, 1.4, 1.1, 1.5, 1.1, 0.7], T: [50, 49.5, 49, 48.5, 48, 47.5, 47, 46.5, 46],
+        pts: head.concat(tail) });
+    }
+    const group = new T.Group(); scene.add(group);
+    const T0 = 20, T1 = 55;   // échelle de couleur
+    // même palette côté JS (échelle, couleurs des particules)
+    // palette sans vert : bleu → violet → orange → rouge
+    const STOPS = [[0, [0.16, 0.36, 0.86]], [0.35, [0.50, 0.38, 0.80]], [0.62, [0.94, 0.48, 0.20]], [1, [0.84, 0.13, 0.13]]];
+    const turbo = t => { const x = Math.min(1, Math.max(0, (t - T0) / (T1 - T0)));
+      let i = 0; while (i < STOPS.length - 2 && x > STOPS[i + 1][0]) i++;
+      const [x0, c0] = STOPS[i], [x1, c1] = STOPS[i + 1], f = (x - x0) / (x1 - x0); return c0.map((v, k) => v + (c1[k] - v) * f); };
+    const tCss = t => 'rgb(' + turbo(t).map(v => Math.round(v * 255)).join(',') + ')';
+    const bar = document.getElementById('thermo-bar');
+    if (bar) bar.style.background = 'linear-gradient(90deg,' + [20, 25, 30, 35, 40, 45, 50, 55].map(tCss).join(',') + ')';
+    // fumée : des particules douces (sans contour) qui suivent les lignes de courant à la vitesse locale,
+    // colorées par la température ; cachées par les pièces opaques, comme un vrai filet de fumée
+    const K = 240, PER = 170;
+    const streams = lines.map(L => {
+      const curve = new T.CatmullRomCurve3(L.pts.map(q => P(q[0], q[1], q[2])), false, 'centripetal', 0.5);
+      const len = curve.getLength(), n = L.pts.length, segs = 400;
+      const at = s => { const ci = curve.getUtoTmapping(s) * (n - 1), c0 = Math.floor(ci), c1 = Math.min(n - 1, c0 + 1), f = ci - c0;
+        return [L.sp[c0] + (L.sp[c1] - L.sp[c0]) * f, L.T[c0] + (L.T[c1] - L.T[c0]) * f]; };
+      const tAt = [0];
+      for (let i = 1; i <= segs; i++) tAt.push(tAt[i - 1] + len / segs / (70 * at((i - 0.5) / segs)[0]));
+      const total = tAt[segs], pos = new Float32Array((K + 1) * 3), tmp = new Float32Array(K + 1);
+      let j = 0;   // table régulière en temps de parcours : position et température
+      for (let k = 0; k <= K; k++) {
+        const tt = total * k / K; while (j < segs - 1 && tAt[j + 1] < tt) j++;
+        const s = (j + (tt - tAt[j]) / Math.max(1e-6, tAt[j + 1] - tAt[j])) / segs, v = curve.getPointAt(Math.min(1, s));
+        pos.set([v.x, v.y, v.z], k * 3); tmp[k] = at(Math.min(1, s))[1];
+      }
+      return { L, total, pos, tmp };
+    });
+    const N = streams.length * PER, gPos = new Float32Array(N * 3), gT = new Float32Array(N), gA = new Float32Array(N), seeds = [];
+    streams.forEach((S, si) => { for (let i = 0; i < PER; i++) {
+      const u = Math.random() * 2 - 1, th = Math.random() * 6.283, r = Math.cbrt(Math.random()) * (S.L.k === 1 ? 6 : S.L.k === 0 ? 9 : 5), q = Math.sqrt(1 - u * u);
+      seeds.push({ S, ph: i / PER + Math.random() / PER, o: [r * q * Math.cos(th), r * u, r * q * Math.sin(th)], w: Math.random() * 6.283 });
+    } });
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.BufferAttribute(gPos, 3));
+    geo.setAttribute('aT', new T.BufferAttribute(gT, 1));
+    geo.setAttribute('aA', new T.BufferAttribute(gA, 1));
+    const smokeMat = new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true,
+      uniforms: { uSize: { value: 17 }, uScale: { value: 1500 }, uOpacity: { value: 1 } },
+      vertexShader: `
+        attribute float aT; attribute float aA; uniform float uSize; uniform float uScale; varying float vT; varying float vA;
+        void main() { vT = aT; vA = aA; vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = uSize * uScale / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: `
+        uniform float uOpacity; varying float vT; varying float vA;
+        vec3 turbo(float x) {   // bleu → violet → orange → rouge (pas de vert)
+          x = clamp(x, 0.0, 1.0);
+          vec3 a = vec3(0.16, 0.36, 0.86), b = vec3(0.50, 0.38, 0.80), c = vec3(0.94, 0.48, 0.20), d = vec3(0.84, 0.13, 0.13);
+          if (x < 0.35) return mix(a, b, x / 0.35);
+          if (x < 0.62) return mix(b, c, (x - 0.35) / 0.27);
+          return mix(c, d, (x - 0.62) / 0.38);
+        }
+        void main() {
+          vec2 d = gl_PointCoord - 0.5; float r2 = dot(d, d) * 4.0;
+          float a = exp(-r2 * 3.2) * (1.0 - smoothstep(0.7, 1.0, r2));   // tache gaussienne : aucun bord
+          vec3 col = pow(turbo((vT - ${T0.toFixed(1)}) / ${(T1 - T0).toFixed(1)}), vec3(2.2));
+          gl_FragColor = vec4(col, a * vA * 0.16 * uOpacity);
+        }` });
+    const smoke = new T.Points(geo, smokeMat); smoke.frustumCulled = false; smoke.renderOrder = 3; group.add(smoke);
+    smoke.onBeforeRender = (r, sc, cam) => { smokeMat.uniforms.uScale.value = cam.projectionMatrix.elements[5] * r.domElement.height / 2; };
+    let time = 0, fadeA = 1;
+    function step() {
+      for (let i = 0; i < N; i++) {
+        const sd = seeds[i], S = sd.S, ph = (time / S.total + sd.ph) % 1, f = ph * K, k = Math.min(K - 1, Math.floor(f)), g = f - k;
+        const spread = 1 + (S.L.k === 1 ? 2.6 : 1.2) * Math.max(0, (ph - 0.72) / 0.28), wob = Math.sin(time * 1.7 + sd.w) * 0.9;
+        for (let c = 0; c < 3; c++) gPos[i * 3 + c] = S.pos[k * 3 + c] + (S.pos[k * 3 + 3 + c] - S.pos[k * 3 + c]) * g + sd.o[c] * spread + (c === 1 ? wob : 0);
+        gT[i] = S.tmp[k] + (S.tmp[k + 1] - S.tmp[k]) * g;
+        gA[i] = Math.min(1, ph / 0.06) * (1 - Math.max(0, (ph - 0.78) / 0.22)) / Math.sqrt(spread);
+      }
+      geo.attributes.position.needsUpdate = true; geo.attributes.aT.needsUpdate = true; geo.attributes.aA.needsUpdate = true;
+    }
+    air = {
+      group,
+      recolor() {},
+      update(dt) { time += dt; step(); },
+      fade(a) { fadeA = a; smokeMat.uniforms.uOpacity.value = a; }
+    };
+    group.visible = false;
+  })();
+
+  // ---------------- légendes (étiquettes HTML ancrées sur des points 3D)
+  const labelsEl = document.getElementById('labels');
+  // n : étape du trajet de l'air, numérotée quand le flux d'air est affiché
+  const EXP_IDS = { 'couvercle-gauche': 'Couvercle, moitié gauche', 'couvercle-droit': 'Couvercle, moitié droite', portable: 'Portable', chargeur: 'Chargeur',
+    'fond-gauche': 'Fond, moitié gauche', 'fond-droit': 'Fond, moitié droite', filtre: 'Filtre', pied: 'Pieds' };
+  const LABELS = [
+    { t: 'Air pris sous la boîte', p: [OUT[0] / 2 + 70, -30, -FOOT + 2], cls: 'cold', air: true, n: 1 },
+    { t: 'Filtre sous le fond', p: [FL.x + FL.w / 2, FL.y - 6, -2], cls: 'cold', n: 2 },
+    { t: 'Grille d’aspiration du portable', p: [IX, IY, 13.4], cls: 'cold', air: true, inner: true, n: 3 },
+    { t: 'Réchauffé dans le portable', p: [IX, 215, 34], cls: 'hot', air: true, inner: true, n: 4 },
+    { t: 'Conduit arrière étanche', p: [EXH[1] - 6, Y_D, 36], cls: 'hot', inner: true, n: 5 },
+    { t: 'Chambre de sortie', p: [30, 305, 36], cls: 'hot', inner: true, n: 6 },
+    { t: 'Lamelles vers le haut', p: [0, 255, 8], cls: 'hot', n: 7 },
+    { t: 'Portable', p: [300, 110, 33], inner: true, noAir: true },
+    { t: 'Chargeur', p: [CHG.x + 102, CY, 33], inner: true, noAir: true },
+    { t: 'Passage du 19 V', p: [BAY.x1 - 1, CY, 26], inner: true, noAir: true },
+    { t: 'Prises arrière', p: [326, OUT[1], 30], noAir: true },
+    { t: 'Câble secteur', p: [MAINS_X + 75, OUT[1] + 88, -FOOT + 3], noAir: true },
+    { t: Math.round(OUT[0]) + ' mm', p: [OUT[0] / 2, -34, -FOOT + 1], cls: 'dim', dim: true },
+    { t: Math.round(OUT[1]) + ' mm', p: [OUT[0] + 34, OUT[1] / 2, -FOOT + 1], cls: 'dim', dim: true },
+    { t: Math.round(OUT[2] + TOP + FOOT) + ' mm', p: [OUT[0] + 34, -34, (OUT[2] + TOP - FOOT) / 2], cls: 'dim', dim: true },
+    ...Object.keys(EXP_IDS).map(id => ({ t: EXP_IDS[id], dyn: id })),
+    { t: '', dyn: 'sel', cls: 'pick' }
+  ].map(L => {
+    const d = document.createElement('div'); d.className = 'lbl' + (L.cls ? ' ' + L.cls : '');
+    if (L.n) { const b = document.createElement('span'); b.className = 'n'; b.textContent = L.n; d.appendChild(b); }
+    d.appendChild(document.createTextNode(L.t)); labelsEl.appendChild(d); return Object.assign(L, { el: d, v: new T.Vector3() });
+  });
+  const selLabel = LABELS[LABELS.length - 1];
+  let showLabels = true, showDims = false;
+  function placeLabels() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const seeInside = state.lidY > OUT[2] + 40 || state.lidAng > 0.5 || opts.xray || opts.cut;
+    const exp = state.lift > 0.05, expShown = showLabels && state.lift > 0.6 && !opts.air;
+    const selId = sel ? (PART[sel].hl || sel) : null;
+    labelsEl.classList.toggle('airon', opts.air && air.group.visible);
+    LABELS.forEach(L => {
+      let want;
+      if (L.dyn) {
+        const id = L.dyn === 'sel' ? selId : L.dyn;
+        if (L.dyn === 'sel') want = !!id && !full && !(expShown && EXP_IDS[id]);
+        else { want = expShown; L.el.classList.toggle('pick', id === selId); }
+        const a = id && want ? anchorAt(id) : null;
+        if (a) L.v.copy(a); else want = false;
+      } else {
+        want = L.dim ? showDims : showLabels && !exp && (!selId || opts.air) && (!L.inner || seeInside) && (!L.air || air.group.visible) && !(L.noAir && opts.air);
+        L.v.copy(P(...L.p));
+      }
+      L.v.project(camera);
+      const sx = (L.v.x * 0.5 + 0.5) * w, sy = (-L.v.y * 0.5 + 0.5) * h;
+      const vis = want && L.v.z < 1 && Math.abs(L.v.x) < 1.05 && Math.abs(L.v.y) < 1.05 && !(occl && sx > occl.x0 && sx < occl.x1 && sy - 40 < occl.y1 && sy > occl.y0);
+      L.el.style.opacity = vis ? '1' : '0';
+      if (vis) L.el.style.transform = `translate(${sx}px, ${sy}px) ` + (L.dim ? 'translate(-50%, -50%)' : 'translate(-50%, calc(-100% - 17px))');
+    });
+  }
+  applyTheme();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  new MutationObserver(applyTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  // ---------------- cotes (lignes)
+  const dims = new T.Group(); scene.add(dims); dims.visible = false;
+  const dimMat = new T.LineBasicMaterial({ color: lin('#7b858a'), toneMapped: false });
+  function seg(a, b) { dims.add(new T.Line(new T.BufferGeometry().setFromPoints([P(...a), P(...b)]), dimMat)); }
+  const zd = -FOOT + 0.6, H1 = OUT[2] + TOP;
+  seg([0, -34, zd], [OUT[0], -34, zd]); seg([0, -6, zd], [0, -42, zd]); seg([OUT[0], -6, zd], [OUT[0], -42, zd]);
+  seg([OUT[0] + 34, 0, zd], [OUT[0] + 34, OUT[1], zd]); seg([OUT[0] + 6, 0, zd], [OUT[0] + 42, 0, zd]); seg([OUT[0] + 6, OUT[1], zd], [OUT[0] + 42, OUT[1], zd]);
+  seg([OUT[0] + 34, -34, -FOOT], [OUT[0] + 34, -34, H1]); seg([OUT[0] + 26, -34, H1], [OUT[0] + 42, -34, H1]); seg([OUT[0] - 4, 0, H1], [OUT[0] + 30, -30, H1]);
+
+  // ---------------- coupe : plan de section vertical, faces coupées colorées
+  renderer.localClippingEnabled = true;
+  const cutPlane = new T.Plane(new T.Vector3(1, 0, 0), 1e5);
+  const capMats = PATCHED;
+  scene.traverse(o => {
+    if (!o.isMesh || o === desk || o.userData.noClip || air.group === o.parent) return;
+    [].concat(o.material).forEach(m => { m.clippingPlanes = [cutPlane]; m.clipShadows = true; });
+  });
+  const cutFrame = new T.LineLoop(new T.BufferGeometry().setFromPoints([
+    new T.Vector3(0, -FOOT, cy + 12), new T.Vector3(0, H1 + 14, cy + 12), new T.Vector3(0, H1 + 14, cy - OUT[1] - 12), new T.Vector3(0, -FOOT, cy - OUT[1] - 12)]),
+    new T.LineBasicMaterial({ color: lin('#5a5fd0'), toneMapped: false }));
+  cutFrame.visible = false; scene.add(cutFrame);
+
+  // ---------------- moitiés imprimées : fond et couvercle sont coupés en x = SX (plateau de la H2D Pro).
+  //  Chaque moitié est une copie du groupe, rognée par son propre plan ; en vue éclatée elles s'écartent
+  //  et montrent les queues d'aronde (7 par plaque, entraxe 45, comme dans tabs_x() du .scad).
+  // repérage des pièces pour la sélection (avant la copie : les copies héritent des étiquettes)
+  inner.traverse(o => { if (o.isMesh && o.material === tpuMat) o.userData.part = 'cale-equerre'; });
+  lid.traverse(o => { if (o.isMesh && o.material === lidTpuMat) o.userData.part = cy - o.position.z > 250 ? 'cale-chargeur' : 'cale-cadre'; });
+  const tagAll = (g, id) => g.traverse(o => { if (o.isMesh && !o.userData.part) o.userData.part = id; });
+  tagAll(pcGroup, 'portable'); tagAll(chgGroup, 'chargeur'); tagAll(feet, 'pied'); filters.forEach(f => tagAll(f, 'filtre'));
+  cables.traverse(o => { if (o.isMesh) o.userData.part = o.material === tpuMat ? 'attache' : 'cables'; });
+  const planeL = new T.Plane(new T.Vector3(-1, 0, 0), SX - cx), planeR = new T.Plane(new T.Vector3(1, 0, 0), -(SX - cx));
+  const TWINS = [], capCol = { value: new T.Color() }, capCut = lin('#5a5fd0');
+  function twin(m, planes, side) {
+    const c = m.clone();
+    c.defines = Object.assign({}, m.defines); c.extensions = Object.assign({}, m.extensions);
+    const f = m.onBeforeCompile;
+    c.onBeforeCompile = sh => { f(sh); sh.uniforms.uCap = capCol; };   // tranche de la couture : teinte du PETG
+    c.clippingPlanes = planes; c.clipShadows = true; c.side = side === undefined ? T.DoubleSide : side;
+    TWINS.push([m, c]); return c;
+  }
+  function splitGroup(src, parent) {
+    const right = src.clone(); parent.add(right);
+    [[src, planeL], [right, planeR]].forEach(([g, pl]) => {
+      const map = new Map();
+      g.traverse(o => { if (!o.isMesh) return; if (!map.has(o.material)) map.set(o.material, twin(o.material, [cutPlane, pl])); o.material = map.get(o.material); });
+    });
+    return right;
+  }
+  const baseR = splitGroup(base, scene), lidR = splitGroup(lid, lidPivot);
+  tagAll(base, 'fond-gauche'); tagAll(baseR, 'fond-droit'); tagAll(lid, 'couvercle-gauche'); tagAll(lidR, 'couvercle-droit');
+  lidR.traverse(o => { if (o.isMesh && o.position.x === lidSeam.position.x && o.position.y === lidSeam.position.y && o.geometry === lidSeam.geometry) lidLines.push(o); });
+  // queues d'aronde (moitié gauche) et mortaises (moitié droite) : visibles seulement en vue éclatée
+  const seamBits = [];
+  {
+    const TAB_Y = []; for (let v = WALL + 20; v <= OUT[1] - WALL - 20; v += 45) if (v > WALL + 15 && v < OUT[1] - WALL - 15) TAB_Y.push(v);
+    const tabShape = y => { const s = new T.Shape(), pts = [[0, -4.22], [8, -6], [8, 6], [0, 4.22]];
+      pts.forEach(([a, b], i) => (i ? s.lineTo : s.moveTo).call(s, SX + a - cx, y + b - cy)); s.closePath(); return s; };
+    const tabB = twin(shellMat, [cutPlane], T.FrontSide), tabL = twin(lidMat, [cutPlane], T.FrontSide);
+    TAB_Y.forEach(y => {
+      [[base, tabB, 0.03, FLOOR - 0.06], [lid, tabL, 0.03, TOP - 0.06]].forEach(([g, m, z0, d]) => {
+        const t = extrude(tabShape(y), z0, d, m, g); t.userData.part = g === base ? 'fond-gauche' : 'couvercle-gauche'; seamBits.push(t); });
+      [[baseR, [FLOOR + 0.03, -0.13]], [lidR, [TOP + 0.03, -0.13]]].forEach(([g, zs]) => zs.forEach(z => {
+        const t = extrude(tabShape(y), z, 0.1, darkMat, g); t.castShadow = false; t.userData.part = g === baseR ? 'fond-droit' : 'couvercle-droit'; seamBits.push(t); }));
+    });
+  }
+  const twinFlags = new WeakMap();
+  function syncTwins(now) {
+    capCol.value.copy(opts.cut ? capCut : shellMat.color).multiplyScalar(opts.cut ? 1 : 0.78);
+    TWINS.forEach(([m, c]) => {
+      c.color.copy(m.color); c.opacity = m.opacity; c.envMapIntensity = m.envMapIntensity;
+      if (c.transparent !== m.transparent || c.depthWrite !== m.depthWrite) { c.transparent = m.transparent; c.depthWrite = m.depthWrite; c.needsUpdate = true; }
+    });
+    HL.forEach((c, m) => {
+      c.color.copy(m.color).lerp(hlCol, 0.55); c.opacity = m.opacity; c.envMapIntensity = m.envMapIntensity;
+      if (c.transparent !== m.transparent || c.depthWrite !== m.depthWrite || c.side !== m.side) { c.transparent = m.transparent; c.depthWrite = m.depthWrite; c.side = m.side; c.needsUpdate = true; }
+      c.emissiveIntensity = reduce ? 0.35 : 0.26 + 0.14 * Math.sin(now / 260);
+    });
+  }
+
+  // ---------------- pièces : fiche, surbrillance, ancrage des étiquettes
+  const PETG_C = '#e6e6e1', TPU_C = '#8a9099';
+  const VIEW_EXP = { p: [620, 520, 940], t: [0, 130, 0] }, VIEW_LOW = { p: [560, 150, 760], t: [0, 30, 0] };
+  const VIEW_OPEN = { p: [330, 460, 620], t: [0, 10, 0] }, VIEW_LIDU = { p: [300, 430, 880], t: [0, 120, -130] };
+  const ST = { done: ['done', 'Imprimé'], todo: ['todo', 'À imprimer'], last: ['todo', 'À imprimer en dernier'], redo: ['wait', 'À refaire'], wait: ['wait', 'Commandé'], have: ['done', 'Sur place'] };
+  const PARTS = [
+    { g: 'PETG blanc, sur la H2D Pro' },
+    { id: 'fond-gauche', n: 'Fond, moitié gauche', q: 1, mat: 'PETG', st: 'todo', mode: 'exploded', v: VIEW_EXP, dim: '220,5 × 317 × 42,4 mm',
+      p: 'Porte les queues d’aronde de la couture, la chambre de sortie d’air chaud et ses lamelles. Collée à la moitié droite.' },
+    { id: 'fond-droit', n: 'Fond, moitié droite', q: 1, mat: 'PETG', st: 'last', mode: 'exploded', v: VIEW_EXP, dim: '220,5 × 317 × 42,4 mm',
+      p: 'Porte les mortaises et les trois prises arrière. Imprimée en dernier, une fois la nouvelle pièce test validée avec les prises reçues.' },
+    { id: 'couvercle-gauche', n: 'Couvercle, moitié gauche', q: 1, mat: 'PETG', st: 'todo', mode: 'exploded', v: VIEW_EXP, dim: '220,5 × 317 × 12,5 mm',
+      p: 'Imprimée dessus contre la plaque texturée : le dessus garde son grain. Dessous : cadre presseur, nervures du circuit chaud et douilles des vis.' },
+    { id: 'couvercle-droit', n: 'Couvercle, moitié droite', q: 1, mat: 'PETG', st: 'todo', mode: 'exploded', v: VIEW_EXP, dim: '220,5 × 317 × 12,5 mm',
+      p: 'Le couvercle tient par 8 vis M3 × 35 posées par dessous : aucune vis visible sur le dessus.' },
+    { id: 'filtre', n: 'Filtre', q: 1, mat: 'PETG', st: 'todo', mode: 'exploded', v: VIEW_LOW, dim: '264 × 88 mm',
+      p: 'Clipsé sous le fond par 4 clips, tamis à mailles de 1,2 mm. On retourne la boîte pour le retirer et le nettoyer.' },
+    { id: 'piece-test', hl: 'prises', n: 'Pièce test arrière', q: 1, mat: 'PETG', st: 'redo', mode: 'closed', v: 'back',
+      p: 'Morceau du mur arrière avec les découpes des prises. La première a validé la prise réseau ; la suivante validera les rallonges USB.' },
+    { g: 'TPU gris, sur l’A1 Mini' },
+    { id: 'pied', n: 'Pieds', q: 4, mat: 'TPU', st: 'done', mode: 'exploded', v: VIEW_LOW, dim: 'Ø 24 mm',
+      p: 'Surélèvent la boîte de 12 mm pour que l’air arrive dessous ; ils ne glissent pas et amortissent.' },
+    { id: 'cale-equerre', n: 'Cales d’équerre', q: 6, mat: 'TPU', st: 'done', mode: 'open', v: VIEW_OPEN,
+      p: 'Capuchons souples sur les équerres de coin : ils calent le portable sur les côtés, sans jeu.' },
+    { id: 'cale-cadre', n: 'Cales du cadre', q: 8, mat: 'TPU', st: 'todo', mode: 'open', v: VIEW_LIDU, dim: '34 mm',
+      p: 'Sous le cadre du couvercle : elles pincent le portable par le pourtour, écrasées de 1 mm au serrage. Boîte retournable.' },
+    { id: 'cale-chargeur', n: 'Cales du chargeur', q: 2, mat: 'TPU', st: 'done', mode: 'open', v: VIEW_LIDU,
+      p: 'Sous les deux nervures du couvercle qui plaquent le chargeur dans son compartiment.' },
+    { id: 'bouchon', n: 'Bouchon secteur', q: 1, mat: 'TPU', st: 'done', mode: 'closed', v: 'back',
+      p: 'Serre le câble secteur à sa sortie : c’est le seul câble qui quitte la boîte.' },
+    { id: 'attache', n: 'Attaches de câble', q: 6, mat: 'TPU', st: 'done', mode: 'open', v: VIEW_OPEN, cables: true,
+      p: 'Tiennent les boucles de câbles sur leurs arceaux, imprimés dans le fond.' },
+    { g: 'Déjà là ou achetés' },
+    { id: 'portable', n: 'Portable HP Pavilion 14', q: 1, st: 'have', mode: 'open', v: VIEW_OPEN, chip: '#a4a8ac', dim: '330 × 228 × 20 mm',
+      p: 'Écran rabattu, posé sur 4 appuis. Son ventilateur aspire par-dessous et souffle vers l’arrière : c’est lui qui fait circuler l’air.' },
+    { id: 'chargeur', n: 'Chargeur 65 W', q: 1, st: 'have', mode: 'open', v: VIEW_OPEN, chip: '#151617', dim: '185 × 45 × 30 mm',
+      p: 'Rangé dedans, entre un rail et des butées, derrière le conduit d’air chaud. Son 19 V traverse la cloison dans l’axe.' },
+    { id: 'prises', n: 'Prises arrière', q: 3, st: 'wait', mode: 'closed', v: 'back', chip: '#d9dce0',
+      p: '2 rallonges USB-A vissées et 1 prise réseau RJ45, à 44 mm d’entraxe. Livraison prévue du 13 au 16 décembre.' }
+  ];
+  const PART = {}; PARTS.forEach(x => { if (x.id) PART[x.id] = x; });
+  PART.cables = { id: 'cables', n: 'Câbles', p: 'Câbles intérieurs : USB du portable vers les prises arrière, prise réseau, 19 V du chargeur. Le surplus est enroulé et attaché.' };
+  const RIGID = [base, baseR, lid, lidR, ...filters, feet, pcGroup, chgGroup, cables];
+  const ANCHOR = {};
+  {
+    scene.updateMatrixWorld(true);
+    const inv = new T.Matrix4(), mw = new T.Matrix4(), bb = new T.Box3();
+    Object.keys(PART).forEach(id => {
+      let best = null;
+      RIGID.forEach(g => {
+        inv.copy(g.matrixWorld).invert(); const box = new T.Box3(); let n = 0;
+        g.traverse(o => {
+          if (!o.isMesh || o.userData.part !== id || seamBits.includes(o)) return;
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          bb.copy(o.geometry.boundingBox).applyMatrix4(mw.multiplyMatrices(inv, o.matrixWorld));
+          if (g === base || g === lid) bb.max.x = Math.min(bb.max.x, SX - cx); else if (g === baseR || g === lidR) bb.min.x = Math.max(bb.min.x, SX - cx);
+          if (bb.min.x >= bb.max.x) return;
+          if (id === 'pied' && n) return;   // un seul pied : l'étiquette se pose sur lui
+          box.union(bb); n++;
+        });
+        if (n && (!best || n > best.n)) best = { g, n, p: new T.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2) };
+      });
+      if (best) ANCHOR[id] = best;
+    });
+  }
+  const tmpV = new T.Vector3();
+  const anchorAt = id => ANCHOR[id] ? ANCHOR[id].g.localToWorld(tmpV.copy(ANCHOR[id].p)) : null;
+  const HL = new Map(), hlCol = lin(css('--accent') || '#3b4cc0');
+  function hlMat(m) {
+    if (!HL.has(m)) {
+      const c = m.clone(); c.defines = Object.assign({}, m.defines); c.extensions = Object.assign({}, m.extensions);
+      c.onBeforeCompile = m.onBeforeCompile; c.clippingPlanes = m.clippingPlanes; c.clipShadows = m.clipShadows;
+      if (c.emissive) c.emissive.copy(lin(css('--accent') || '#3b4cc0'));
+      HL.set(m, c);
+    }
+    return HL.get(m);
+  }
+
+  // ---------------- états
+  const state = { mode: 'closed', lidY: OUT[2], lidTarget: OUT[2], lidAng: 0, lidAngT: 0, lidFade: 1, filt: 0, filtT: 0, lift: 0, liftT: 0, air: 0, airT: 0, cutX: 120 };
+  const opts = { air: false, cables: true, xray: false, cut: false };
+  function setMode(m) {
+    state.mode = m;
+    state.lidTarget = m === 'exploded' ? OUT[2] + 250 : OUT[2];
+    state.lidAngT = m === 'open' ? 1.86 : 0;
+    state.filtT = m === 'exploded' ? 45 : 0;
+    state.liftT = m === 'exploded' ? 1 : 0;
+    cables.visible = opts.cables && m !== 'exploded';
+    document.querySelectorAll('#mode button, #fmode button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+  }
+  // vues : position de la caméra et point visé, en repère scène
+  const views = {
+    front: { p: [420, 340, 620], t: [0, 15, 0] },
+    back: { p: [-410, 320, -590], t: [0, 15, 0] },
+    left: { p: [-700, 240, 60], t: [0, 15, 0] },
+    right: { p: [700, 240, -60], t: [0, 15, 0] },
+    top: { p: [0, 800, 110], t: [0, 0, 0] }
+  };
+  let camAnim = null;
+  function flyTo(v, name) {
+    camAnim = { from: camera.position.clone(), to: new T.Vector3(...v.p), tf: controls.target.clone(), tt: new T.Vector3(...v.t), t: 0 };
+    controls.autoRotate = false;
+    document.querySelectorAll('#cams button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cam === name)));
+  }
+  camera.position.set(...views.front.p); controls.target.set(...views.front.t);
+  document.querySelectorAll('#mode button').forEach(b => b.addEventListener('click', () => { setMode(b.dataset.mode); if (b.dataset.mode === 'exploded') flyTo(VIEW_EXP, ''); }));
+  document.querySelectorAll('#cams button').forEach(b => b.addEventListener('click', () => flyTo(views[b.dataset.cam], b.dataset.cam)));
+  document.querySelectorAll('.swatch').forEach(b => b.addEventListener('click', () => {
+    shellMat.color.copy(lin(b.dataset.color)); lidMat.color.copy(shellMat.color); meshMats.forEach(m => m.color.copy(shellMat.color));
+    document.querySelectorAll('.swatch').forEach(s => s.setAttribute('aria-pressed', String(s === b)));
+  }));
+  document.getElementById('s-white').click();   // couleur retenue pour l'impression : PETG blanc
+  const handlers = {};
+  function setToggle(id, on) { document.getElementById(id).setAttribute('aria-pressed', String(on)); handlers[id](on); }
+  function toggle(id, fn) {
+    handlers[id] = fn;
+    const b = document.getElementById(id);
+    b.addEventListener('click', () => setToggle(id, b.getAttribute('aria-pressed') !== 'true'));
+  }
+  const airKey = document.getElementById('airkey'), cutBox = document.getElementById('cutbox'), cutInput = document.getElementById('cut-x');
+  toggle('t-air', on => {
+    opts.air = on; state.airT = on ? 1 : 0; airKey.style.opacity = on ? '1' : '0';
+    if (on) { air.group.visible = true; if (state.mode === 'closed' && !opts.cut && !opts.xray) setMode('open'); }
+  });
+  toggle('t-cables', on => { opts.cables = on; cables.visible = on && state.mode !== 'exploded'; });
+  toggle('t-labels', on => { showLabels = on; });
+  toggle('t-dims', on => { showDims = on; dims.visible = on; });
+  toggle('t-xray', on => {
+    opts.xray = on; shellMat.transparent = on; shellMat.opacity = on ? 0.2 : 1; shellMat.depthWrite = !on; shellMat.needsUpdate = true;
+  });
+  toggle('t-cut', on => {
+    opts.cut = on; cutBox.hidden = !on; cutFrame.visible = on;
+    capMats.forEach(m => { m.side = on ? T.DoubleSide : T.FrontSide; m.needsUpdate = true; });
+    applyCut();
+  });
+  function applyCut() {
+    cutPlane.constant = opts.cut ? -(state.cutX - cx) : 1e5;
+    cutFrame.position.x = state.cutX - cx;
+  }
+  cutInput.addEventListener('input', () => { state.cutX = +cutInput.value; applyCut(); });
+  // en mode flux d'air, le portable devient translucide pour laisser voir l'air qui passe dessous
+  function ghost(a) {
+    // (le portable reste opaque : on voit l'air seulement là où on le verrait en vrai)
+  }
+
+  // ---------------- présentation commentée
+  // présentation : un récit court, une idée par étape ; chaque étape dure selon la longueur de son texte
+  const TOUR = [
+    { k: 'Projet', h: 'Le boîtier du serveur', p: 'Un ancien portable HP devenu serveur, et le boîtier imprimé en 3D conçu sur mesure pour lui.',
+      mode: 'closed', air: false, cut: false, xray: false, dims: false, cables: true, v: { p: [560, 300, 800], t: [0, 10, 0] } },
+    { k: 'D’où ça vient', h: 'Un vieux portable devenu serveur', p: 'À la maison, un HP Pavilion 14 tourne jour et nuit sous le bureau : il héberge des sites web, des projets et un serveur de jeu.',
+      mode: 'closed', air: false, cut: false, xray: false, dims: false, cables: true, v: { p: [-520, 330, 660], t: [0, 10, 0] } },
+    { k: 'Le problème', h: 'Posé à nu, il souffre', p: 'Poussière, câbles qui traînent, risque de chute… et jusqu’à 97 °C quand il travaille à fond.',
+      mode: 'open', air: false, cut: false, xray: false, dims: false, cables: true, v: { p: [330, 460, 620], t: [0, 10, 0] } },
+    { k: 'L’idée', h: 'Un boîtier sur mesure, imprimé en 3D', p: 'Fermé et lisse, avec un dessus plat où poser des choses. Un seul câble en sort, à l’arrière.',
+      mode: 'closed', air: false, cut: false, xray: false, dims: false, cables: true, v: { p: [420, 340, 620], t: [0, 15, 0] } },
+    { k: 'Maintien', h: 'On peut le porter, et même le retourner', p: 'Le portable est tenu par des cales souples sur tous les côtés et pincé par le couvercle : rien ne bouge à l’intérieur.',
+      mode: 'open', air: false, cut: false, xray: false, dims: false, cables: true, v: { p: [-400, 500, 600], t: [0, 15, 0] } },
+    { k: 'Refroidissement', h: 'L’air frais entre par-dessous', p: 'Il est aspiré au ras de la table (1), traverse un filtre anti-poussière clipsé sous le fond (2), puis une grille placée juste sous l’aspiration du portable (3). Pas de ventilateur ajouté : c’est celui du portable qui fait tout.',
+      mode: 'open', air: true, cut: false, xray: false, dims: false, cables: false, labels: true, v: { p: [560, 230, 620], t: [0, 5, 10] } },
+    { k: 'Refroidissement', h: 'L’air chaud sort à l’arrière', p: 'Le portable le souffle vers l’arrière (4). Un conduit étanche le guide (5) vers une chambre dans le coin (6), qui le rejette par des lamelles tournées vers le haut (7) : il ne revient jamais vers l’aspiration.',
+      mode: 'open', air: true, cut: false, xray: false, dims: false, cables: false, labels: true, v: { p: [-540, 540, 340], t: [-80, 15, -50] } },
+    { k: 'Vue en coupe', h: 'Deux circuits séparés', p: 'L’air frais passe dessous, l’air chaud derrière, sans jamais se mélanger. Le chargeur est rangé derrière le conduit.',
+      mode: 'closed', air: true, cut: true, cutX: 130, xray: false, dims: false, cables: false, labels: true, v: { p: [-640, 150, 30], t: [-85, 15, -10] }, cam: 'left' },
+    { k: 'Branchements', h: 'Tout se branche à l’arrière', p: 'Deux USB et une prise réseau encastrées, vissées contre un mur aminci ; le câble secteur sort par un bouchon souple. Le chargeur reste rangé dedans.',
+      mode: 'closed', air: false, cut: false, xray: false, dims: false, cables: true, v: { p: [-380, 300, -700], t: [30, 10, -80] }, cam: 'back' },
+    { k: 'Fabrication', h: 'Trop grand pour l’imprimante : coupé en deux', p: 'Le fond et le couvercle sont imprimés en deux moitiés de PETG blanc. Celles du fond s’emboîtent par queues d’aronde et se collent ; le couvercle se visse par dessous, sans vis visible. Les petites pièces souples sont en TPU gris.',
+      mode: 'exploded', air: false, cut: false, xray: false, dims: false, cables: true, labels: true, v: { p: [620, 520, 940], t: [0, 130, 0] }, cam: 'front' },
+    { k: 'Fabrication', h: 'Imprimé sans aucun support', p: '33 pièces, chacune vérifiée automatiquement : posée à plat, imprimable sans support, sans collision avec les autres. Environ 35 heures d’impression à l’Obilab de l’IUT.',
+      mode: 'exploded', air: false, cut: false, xray: false, dims: true, cables: true, labels: true, v: { p: [-700, 360, 760], t: [0, 110, 0] } },
+    { k: 'Et maintenant', h: 'Prochaine étape : l’impression', p: 'Les petites pièces sont prêtes. Dès que les prises arrivent (13 au 16 décembre) et que les cotes sont relevées, les grandes pièces partent à l’impression. 433 × 317 × 57 mm, environ 1,1 kg de PETG blanc.',
+      mode: 'closed', air: false, cut: false, xray: false, dims: false, cables: true, v: { p: [600, 320, 880], t: [0, 15, 0] } }
+  ];
+  const tourEl = document.getElementById('tour'), stageEl = document.querySelector('.stage');
+  const stepsEl = document.getElementById('tour-steps');
+  TOUR.forEach(() => stepsEl.appendChild(document.createElement('i')));
+  let tourI = -1, tourT = 0, tourDur = 8, playing = true;
+  function showStep(i) {
+    tourI = Math.max(0, Math.min(TOUR.length - 1, i));
+    const S = TOUR[tourI];
+    document.getElementById('tour-count').textContent = String(tourI + 1).padStart(2, '0') + ' / ' + String(TOUR.length).padStart(2, '0') + (S.k ? '  ·  ' + S.k : '');
+    tourT = 0; tourDur = Math.min(16, Math.max(6.5, 3 + (S.h.length + S.p.length) / 15));
+    document.getElementById('tour-title').textContent = S.h;
+    document.getElementById('tour-text').textContent = S.p;
+    [...stepsEl.children].forEach((d, k) => d.classList.toggle('on', k === tourI));
+    document.getElementById('tour-prev').disabled = tourI === 0;
+    document.getElementById('tour-next').textContent = tourI === TOUR.length - 1 ? 'Terminer' : 'Suivant';
+    if (S.cutX) { state.cutX = S.cutX; cutInput.value = S.cutX; }
+    if (opts.cut !== S.cut) setToggle('t-cut', S.cut); else applyCut();
+    if (opts.xray !== S.xray) setToggle('t-xray', S.xray);
+    if (showDims !== S.dims) setToggle('t-dims', S.dims);
+    if (opts.cables !== S.cables) setToggle('t-cables', S.cables);
+    setMode(S.mode);
+    if (full) showLabels = !!S.labels;
+    if (opts.air !== S.air) setToggle('t-air', S.air);
+    flyTo(S.v, S.cam);
+    if (full === 'tour') { spinAfter = true; controls.autoRotateSpeed = 0.16; }
+  }
+  // ---------------- plein écran : « Présenter » (visite commentée) et « Mode photo » (rotation lente, sans texte)
+  let full = null, spinAfter = false, saved = null;
+  const fullBar = document.getElementById('fullbar');
+  function enterFull(kind) {
+    if (sel) select(null);
+    if (!full) {
+      saved = { labels: showLabels };
+      document.body.classList.add('full'); stageEl.classList.add('full');
+      if (stageEl.requestFullscreen && !document.fullscreenElement) stageEl.requestFullscreen().catch(() => {});
+    }
+    full = kind;
+    stageEl.classList.toggle('photo', kind === 'photo');
+    if (kind === 'photo') {
+      tourEl.hidden = true; stageEl.classList.remove('touring'); tourI = -1;
+      ['t-air', 't-dims', 't-xray', 't-cut'].forEach(id => { if (document.getElementById(id).getAttribute('aria-pressed') === 'true') setToggle(id, false); });
+      if (!opts.cables) setToggle('t-cables', true);
+      showLabels = false; setMode('closed');
+      camera.fov = 26; camera.updateProjectionMatrix();
+      flyTo({ p: [700, 330, 1050], t: [0, 30, 0] }, '');
+      spinAfter = true; controls.autoRotateSpeed = 0.3;
+    } else {
+      showLabels = saved.labels; camera.fov = 32; camera.updateProjectionMatrix(); spinAfter = false; controls.autoRotateSpeed = 0.45;
+      tourEl.hidden = false; stageEl.classList.add('touring'); setPlay(true); showStep(0);
+    }
+  }
+  function exitFull() {
+    if (!full) return;
+    full = null; spinAfter = false;
+    tourEl.hidden = true; stageEl.classList.remove('touring', 'full', 'photo'); document.body.classList.remove('full'); tourI = -1;
+    showLabels = saved.labels; camera.fov = 32; camera.updateProjectionMatrix(); controls.autoRotateSpeed = 0.45;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    ['t-air', 't-dims', 't-xray', 't-cut'].forEach(id => { if (document.getElementById(id).getAttribute('aria-pressed') === 'true') setToggle(id, false); });
+    if (!opts.cables) setToggle('t-cables', true);
+    setMode('closed');
+    flyTo(views.front, 'front');
+    stageEl.scrollIntoView({ block: 'center' });
+  }
+  function endTour() { if (full === 'tour') enterFull('photo'); }   // fin de la présentation : on laisse le produit tourner
+  document.getElementById('photo-start').addEventListener('click', () => enterFull('photo'));
+  document.getElementById('tour-start').addEventListener('click', () => enterFull('tour'));
+  document.getElementById('f-tour').addEventListener('click', () => enterFull('tour'));
+  document.getElementById('photo-exit').addEventListener('click', exitFull);
+  document.querySelectorAll('#fmode button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && full) exitFull(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && full && !document.fullscreenElement) exitFull(); });
+  // le panneau de texte occupe une partie de l'écran : l'image est recentrée (et un peu réduite) dans la zone libre
+  const vo = { x: 0, y: 0, z: 1 };
+  let occl = null;
+  function viewOffset(k) {
+    let tx = 0, ty = 0, tz = 1; occl = null;
+    if (full === 'tour' && !tourEl.hidden) {
+      const s = stageEl.getBoundingClientRect(), r = tourEl.getBoundingClientRect();
+      occl = { x0: r.left - s.left - 8, y0: r.top - s.top - 8, x1: r.right - s.left + 8, y1: r.bottom - s.top + 8 };
+      if (r.width > s.width * 0.7) { const hp = s.bottom - r.top; ty = hp / 2; tz = Math.max(0.62, (s.height - hp) / s.height); }
+      else { const wp = r.right - s.left; tx = wp / 2; tz = Math.min(1.1, Math.max(0.62, (s.width - wp) / s.width * 1.2)); }
+    }
+    if (full) { const a = canvas.clientWidth / Math.max(1, canvas.clientHeight); if (a < 1.6) tz *= Math.max(0.4, a / 1.6); }   // écran étroit : on recule
+    vo.x += (tx - vo.x) * k; vo.y += (ty - vo.y) * k; vo.z += (tz - vo.z) * k;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (Math.abs(vo.x) + Math.abs(vo.y) < 0.3 && Math.abs(vo.z - 1) < 0.002) { if (camera.view && camera.view.enabled) camera.clearViewOffset(); camera.zoom = 1; }
+    else { camera.setViewOffset(w, h, -vo.x, vo.y, w, h); camera.zoom = vo.z; }
+    camera.updateProjectionMatrix();
+  }
+  const playBtn = document.getElementById('tour-play'), progEl = document.getElementById('tour-prog');
+  function setPlay(on) { playing = on; playBtn.textContent = on ? 'Pause' : 'Lecture'; playBtn.setAttribute('aria-pressed', String(on)); }
+  playBtn.addEventListener('click', () => setPlay(!playing));
+  let idleT = null;
+  function wake() { stageEl.classList.remove('idle'); clearTimeout(idleT); idleT = setTimeout(() => { if (full) stageEl.classList.add('idle'); }, 2500); }
+  ['mousemove', 'mousedown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, wake, { passive: true }));
+  document.getElementById('tour-prev').addEventListener('click', () => showStep(tourI - 1));
+  document.getElementById('tour-next').addEventListener('click', () => tourI >= TOUR.length - 1 ? endTour() : showStep(tourI + 1));
+  document.getElementById('tour-close').addEventListener('click', exitFull);
+  document.addEventListener('keydown', e => {
+    if (tourI < 0) return;
+    if (e.key === ' ') { e.preventDefault(); if (document.activeElement) document.activeElement.blur(); setPlay(!playing); return; }
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') showStep(tourI + 1);
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') showStep(tourI - 1);
+  });
+
+  // ---------------- sélection d'une pièce : liste, clic dans la scène, fiche
+  let sel = null, selMeshes = [];
+  const infoEl = document.getElementById('info'), partsEl = document.getElementById('parts');
+  function clearHL() { selMeshes.forEach(([o, m]) => { o.material = m; }); selMeshes = []; }
+  function select(id, fromList) {
+    clearHL();
+    if (!id || (sel === id && fromList)) { sel = null; infoEl.hidden = true; } else {
+      sel = id; const X = PART[id], hid = X.hl || id;
+      scene.traverse(o => { if (o.isMesh && o.userData.part === hid) { selMeshes.push([o, o.material]); o.material = hlMat(o.material); } });
+      selLabel.el.lastChild.textContent = X.n;
+      document.getElementById('info-t').textContent = X.n + (X.q > 1 ? ' (' + X.q + ')' : '');
+      const meta = document.getElementById('info-m'); meta.textContent = '';
+      const tag = (cls, txt) => { const s = document.createElement('span'); s.className = 'tag ' + cls; s.textContent = txt; meta.appendChild(s); };
+      if (X.mat) tag(X.mat.toLowerCase(), X.mat === 'PETG' ? 'PETG blanc' : 'TPU gris');
+      if (X.st) tag(ST[X.st][0], ST[X.st][1]);
+      if (X.dim) tag('', X.dim);
+      document.getElementById('info-p').textContent = X.p;
+      infoEl.hidden = false;
+      if (fromList) {
+        if (X.cables && !opts.cables) setToggle('t-cables', true);
+        if (opts.air) setToggle('t-air', false);
+        if (X.mode) setMode(X.mode);
+        if (X.v) flyTo(typeof X.v === 'string' ? views[X.v] : X.v, typeof X.v === 'string' ? X.v : '');
+      }
+    }
+    partsEl.querySelectorAll('.part').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.id === sel)));
+  }
+  PARTS.forEach(X => {
+    if (X.g) { const h = document.createElement('h3'); h.textContent = X.g; partsEl.appendChild(h); return; }
+    const b = document.createElement('button'); b.className = 'part'; b.dataset.id = X.id; b.setAttribute('aria-pressed', 'false');
+    const c = document.createElement('i'); c.className = 'chip'; c.style.background = X.chip || (X.mat === 'PETG' ? PETG_C : TPU_C);
+    const n = document.createElement('span'); n.textContent = X.n + ' '; const q = document.createElement('span'); q.className = 'q'; q.textContent = '× ' + X.q; n.appendChild(q);
+    const t = document.createElement('span'); t.className = 'tag ' + ST[X.st][0]; t.textContent = ST[X.st][1];
+    b.append(c, n, t); b.addEventListener('click', () => { select(X.id, true); stageEl.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' }); });
+    partsEl.appendChild(b);
+  });
+  document.getElementById('info-x').addEventListener('click', () => select(null));
+  // clic (sans glisser) dans la scène : on nomme la pièce touchée
+  const ray = new T.Raycaster(), ndc = new T.Vector2();
+  const shown = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  function pickAt(x, y) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    for (const hit of ray.intersectObjects(RIGID, true)) {
+      const o = hit.object, m = o.material;
+      if (!o.userData.part || !shown(o) || (m.transparent && m.opacity < 0.5)) continue;
+      if (m.clippingPlanes && m.clippingPlanes.some(pl => pl.distanceToPoint(hit.point) < 0)) continue;
+      return o.userData.part;
+    }
+    return null;
+  }
+  let downAt = null;
+  canvas.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+  canvas.addEventListener('pointerup', e => {
+    if (!downAt || full || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+    select(pickAt(e.clientX, e.clientY), false);
+  });
+  // avancement du projet
+  [['ok', 'Serveur sécurisé', 'Zone exposée de la box coupée, pare-feu réduit, SSH durci, fail2ban, ménage.'],
+   ['ok', 'Modèle 3D v0.12 vérifié', 'Chaque pièce contrôlée : à plat, sans support, sans collision.'],
+   ['ok', 'Pièce test et premières pièces TPU', 'Imprimées et propres : pieds, cales, bouchon, attaches.'],
+   ['now', 'Prises et pâte thermique commandées', 'Livraison prévue du 13 au 16 décembre.'],
+   ['now', 'Relevé des 21 cotes', 'Portable et chargeur, puis l’écartement des vis des prises.'],
+   ['', 'Impression à l’Obilab', 'Environ 35 h sur la H2D Pro, le fond droit en dernier.'],
+   ['', 'Assemblage', 'Collage du fond, pâte thermique neuve, montage, puis mesure des températures.']
+  ].forEach(([k, h, t], i) => {
+    const li = document.createElement('li'); li.className = k;
+    const d = document.createElement('i'); d.className = 'dot'; d.textContent = k === 'ok' ? '✓' : '';
+    const w = document.createElement('div'); const b = document.createElement('b'); b.textContent = h; const sp = document.createElement('span'); sp.textContent = t;
+    w.append(b, sp); li.append(d, w); document.getElementById('status').appendChild(li);
+  });
+
+  // ---------------- boucle
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== Math.floor(w * renderer.getPixelRatio()) || canvas.height !== Math.floor(h * renderer.getPixelRatio())) {
+      renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
+  }
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    resize();
+    const k = reduce ? 1 : 1 - Math.pow(0.002, dt);
+    state.lidY += (state.lidTarget - state.lidY) * k;
+    state.lidAng += (state.lidAngT - state.lidAng) * k;
+    state.filt += (state.filtT - state.filt) * k;
+    state.lift += (state.liftT - state.lift) * k;
+    const prevAir = state.air;
+    state.air += (state.airT - state.air) * (reduce ? 1 : 1 - Math.pow(0.02, dt));
+    if (Math.abs(state.air - state.airT) < 0.002) state.air = state.airT;
+    if (state.air !== prevAir) {
+      ghost(state.air); air.fade(state.air);
+      if (state.air === 0) air.group.visible = false;
+    }
+    lidPivot.position.set(0, state.lidY, -cy); lidPivot.rotation.x = -state.lidAng;
+    // le capot s'efface s'il cache la vue : éclaté vu de dessus, ouvert vu de l'arrière
+    const look = camera.position.clone().sub(controls.target).normalize();
+    const hide = (state.mode === 'exploded' && look.y > 0.72) || (state.mode === 'open' && look.z < -0.35);
+    state.lidFade += ((hide ? 0.12 : 1) - state.lidFade) * k;
+    const lop = state.lidFade * (opts.xray ? 0.2 : 1);
+    [lidMat, lidTpuMat].forEach(m => { m.opacity = lop; m.transparent = lop < 0.99; m.depthWrite = lop > 0.5; }); lidLines.forEach(l => { l.visible = lop > 0.5; });
+    const openK = Math.min(1, Math.max(0, (state.lidY - OUT[2]) / 80 + state.lidAng / 0.5 + (opts.xray || opts.cut ? 1 : 0)));
+    INSIDE.forEach(o => { o.m.envMapIntensity = o.e * (0.1 + 0.9 * openK); });
+    // éclaté : les pieds restent sur le bureau, le filtre flotte entre eux et le fond, les moitiés s'écartent
+    const BL = state.lift * 48, sp = state.lift * 38;
+    base.position.set(-sp, BL, 0); baseR.position.set(sp, BL, 0); lid.position.x = -sp; lidR.position.x = sp;
+    planeL.constant = (SX - cx) - sp; planeR.constant = -((SX - cx) + sp);
+    seamBits.forEach(o => { o.visible = state.lift > 0.02; });
+    filters.forEach(f => { f.position.y = state.lift * 22; });
+    pcGroup.position.y = BL + state.lift * 110; chgGroup.position.y = BL + state.lift * 40;
+    syncTwins(now);
+    if (camAnim) {
+      camAnim.t = Math.min(1, camAnim.t + dt * (reduce ? 100 : 1.2));
+      const e = camAnim.t < 0.5 ? 4 * camAnim.t ** 3 : 1 - Math.pow(-2 * camAnim.t + 2, 3) / 2;
+      camera.position.lerpVectors(camAnim.from, camAnim.to, e); controls.target.lerpVectors(camAnim.tf, camAnim.tt, e);
+      if (camAnim.t >= 1) { camAnim = null; if (spinAfter) { controls.autoRotate = !reduce; spinAfter = false; } }
+    }
+    if (air.group.visible && !reduce) air.update(dt);
+    if (full === 'tour' && tourI >= 0) {
+      if (playing && !camAnim) tourT += dt;
+      progEl.style.width = Math.min(100, tourT / tourDur * 100).toFixed(2) + '%';
+      if (tourT >= tourDur) { if (tourI >= TOUR.length - 1) endTour(); else showStep(tourI + 1); }
+    }
+    controls.update();
+    viewOffset(reduce ? 1 : 1 - Math.pow(0.004, dt));
+    renderer.render(scene, camera);
+    placeLabels();
+    requestAnimationFrame(frame);
+  }
+  air.update(0);
+  document.getElementById('loading').hidden = true;
+  requestAnimationFrame(frame);
+})();
+</script>

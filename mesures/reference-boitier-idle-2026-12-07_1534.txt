@@ -1,0 +1,42 @@
+Mon Dec  7 03:34:33 PM CET 2026
+ 15:34:33 up 1 day, 14:18,  5 users,  load average: 0.77, 0.63, 0.58
+t pkg core_max mhz
+5 51.0 51.0 2987
+10 42.0 42.0 800
+15 42.0 42.0 800
+20 42.0 42.0 799
+25 42.0 41.0 800
+30 43.0 43.0 1999
+35 42.0 43.0 800
+40 43.0 43.0 1700
+45 42.0 42.0 800
+50 43.0 42.0 800
+55 42.0 42.0 800
+60 42.0 42.0 800
+hp-isa-0000
+Adapter: ISA adapter
+pwm1:             N/A
+
+coretemp-isa-0000
+Adapter: ISA adapter
+Package id 0:  +42.0°C  (high = +100.0°C, crit = +100.0°C)
+Core 0:        +40.0°C  (high = +100.0°C, crit = +100.0°C)
+Core 1:        +42.0°C  (high = +100.0°C, crit = +100.0°C)
+Core 2:        +41.0°C  (high = +100.0°C, crit = +100.0°C)
+Core 3:        +41.0°C  (high = +100.0°C, crit = +100.0°C)
+
+pch_skylake-virtual-0
+Adapter: Virtual device
+temp1:        +38.0°C  
+
+acpitz-acpi-0
+Adapter: ACPI interface
+temp1:        +42.0°C  
+
+/dev/sda WDC WD10SPZX-60Z
+/dev/sdb SAMSUNG MZNLN128
+/sys/class/hwmon/hwmon0/name ADP1
+/sys/class/hwmon/hwmon1/name acpitz
+/sys/class/hwmon/hwmon2/name coretemp
+/sys/class/hwmon/hwmon3/name pch_skylake
+/sys/class/hwmon/hwmon4/name hp

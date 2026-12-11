@@ -1,0 +1,28 @@
+# /etc/fail2ban/jail.local  (après la mise à niveau 26.04)
+[DEFAULT]
+bantime  = 1h
+findtime = 10m
+maxretry = 5
+ignoreip = 127.0.0.1/8 ::1 192.168.1.0/24
+banaction = ufw
+backend = systemd
+
+[sshd]
+enabled = true
+port    = <port_ssh>
+
+[nginx-botsearch]
+enabled  = true
+backend  = auto
+logpath  = /var/log/nginx/*access*.log
+
+[nginx-bad-request]
+enabled  = true
+backend  = auto
+logpath  = /var/log/nginx/*access*.log
+
+[recidive]
+enabled  = true
+backend  = auto
+bantime  = 1w
+findtime = 1d
